@@ -1,0 +1,96 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Domain\Enums\DecisionDemande;
+use App\Domain\Enums\RoleUtilisateur;
+use App\Domain\Enums\StatutUtilisateur;
+use App\Livewire\Auth\Inscription;
+use App\Models\DemandeAcces;
+use App\Models\User;
+use Database\Seeders\RolesAndPermissionsSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
+use Livewire\Features\SupportTesting\Testable;
+use Tests\TestCase;
+
+pest()->extend(TestCase::class)->use(RefreshDatabase::class)->in('Feature');
+pest()->extend(TestCase::class)->in('Architecture', 'Unit');
+
+/** Mot de passe de test (jamais un identifiant réel). */
+const MDP_TEST = 'Un-mot-de-passe-de-test-solide-42';
+
+/** Crée un utilisateur actif et vérifié avec le rôle donné. */
+function utilisateur(RoleUtilisateur $role = RoleUtilisateur::Pair, array $attributs = [], bool $deuxFacteurs = false): User
+{
+    test()->seed(RolesAndPermissionsSeeder::class);
+
+    $usine = User::factory()->state(['password' => Hash::make(MDP_TEST)]);
+    if ($deuxFacteurs) {
+        $usine = $usine->avecDoubleFacteur();
+    }
+    $user = $usine->create($attributs);
+    $user->assignRole($role->value);
+
+    return $user->fresh();
+}
+
+/** Utilisateur administrateur avec 2FA configurée (accès complet à la zone admin). */
+function admin(array $attributs = []): User
+{
+    return utilisateur(RoleUtilisateur::Admin, $attributs, true);
+}
+
+function pair(array $attributs = []): User
+{
+    return utilisateur(RoleUtilisateur::Pair, $attributs);
+}
+
+/** Données valides pour l'inscription d'un pair (jamais une personne réelle). */
+function donneesInscription(array $surcharge = []): array
+{
+    return array_merge([
+        'prenom' => 'Awa',
+        'nom' => 'Testeur',
+        'genre' => 'feminin',
+        'ville' => 'Cotonou',
+        'pays' => 'Bénin',
+        'email' => 'nouvelle.pair@besypo.invalid',
+        'telephone' => '+22901234567',
+        'motDePasse' => 'Une-phrase-secrete-longue-42',
+        'motDePasseConfirmation' => 'Une-phrase-secrete-longue-42',
+    ], $surcharge);
+}
+
+/** Remplit l'inscription jusqu'à l'étape 3 (délai anti-robot écoulé). */
+function inscriptionJusquEtape3(array $surcharge = []): Testable
+{
+    $d = donneesInscription($surcharge);
+    $t = Livewire\Livewire::test(Inscription::class);
+    foreach (['prenom', 'nom', 'genre', 'ville', 'pays'] as $champ) {
+        $t->set($champ, $d[$champ]);
+    }
+    $t->call('suivant')->assertSet('step', 2);
+    foreach (['email', 'telephone', 'motDePasse', 'motDePasseConfirmation'] as $champ) {
+        $t->set($champ, $d[$champ]);
+    }
+    $t->call('suivant')->assertSet('step', 3);
+    test()->travel(5)->seconds();
+    foreach (['accepteConfidentialite', 'accepteUsageDonnees', 'accepteConditions'] as $c) {
+        $t->set($c, true);
+    }
+
+    return $t;
+}
+
+/** Compte `en_attente` avec sa demande, comme après l'étape 3. */
+function demandeEnAttente(array $attributs = []): User
+{
+    test()->seed(RolesAndPermissionsSeeder::class);
+    $user = User::factory()->nonVerifie()->statut(StatutUtilisateur::EnAttente)->create($attributs);
+    $user->assignRole(RoleUtilisateur::Pair->value);
+    $d = new DemandeAcces;
+    $d->forceFill(['user_id' => $user->id, 'decision' => DecisionDemande::EnAttente, 'ip_hash' => str_repeat('a', 64)])->save();
+
+    return $user->fresh();
+}

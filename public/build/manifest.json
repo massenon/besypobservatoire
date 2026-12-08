@@ -1,0 +1,38 @@
+{
+  "node_modules/sweetalert2/dist/sweetalert2.esm.js": {
+    "file": "assets/sweetalert2.esm-tEijaF99.js",
+    "name": "sweetalert2.esm",
+    "src": "node_modules/sweetalert2/dist/sweetalert2.esm.js",
+    "isDynamicEntry": true
+  },
+  "resources/css/app.css": {
+    "file": "assets/app-Bp-486Bm.css",
+    "name": "app",
+    "names": [
+      "app.css"
+    ],
+    "src": "resources/css/app.css",
+    "isEntry": true,
+    "assets": [
+      "assets/Montserrat-latin-normal-l_AIctKy.woff2",
+      "assets/Montserrat-latin-ext-normal-BsZE-iaG.woff2"
+    ]
+  },
+  "resources/fonts/Montserrat-latin-ext-normal.woff2": {
+    "file": "assets/Montserrat-latin-ext-normal-BsZE-iaG.woff2",
+    "src": "resources/fonts/Montserrat-latin-ext-normal.woff2"
+  },
+  "resources/fonts/Montserrat-latin-normal.woff2": {
+    "file": "assets/Montserrat-latin-normal-l_AIctKy.woff2",
+    "src": "resources/fonts/Montserrat-latin-normal.woff2"
+  },
+  "resources/js/app.js": {
+    "file": "assets/app-C0pWE6XM.js",
+    "name": "app",
+    "src": "resources/js/app.js",
+    "isEntry": true,
+    "dynamicImports": [
+      "node_modules/sweetalert2/dist/sweetalert2.esm.js"
+    ]
+  }
+}

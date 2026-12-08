@@ -1,0 +1,130 @@
+# DECISIONS : décisions du client et ADR techniques
+
+Projet **besypo-laravel**. Journal des décisions, daté. Les décisions du client du **2026-12-07** sont **définitives** ; les ADR techniques (section 2) sont **à valider** par l'équipe technique et le client. Les documents concernés ont été mis à jour (voir §3).
+
+## 1. Décisions du client (2026-12-07, définitives)
+
+| Réf. | Décision | Effet dans le projet |
+|---|---|---|
+| D-01 | **Pas de mode sombre.** | Aucun thème sombre ni bascule ; une seule palette (clair). Retiré de UI_UX_DESIGN_SYSTEM, LAYOUT_INSTRUCTION, PRD (F-17), NFRS, STANDARDS. |
+| D-02 | **Pas de Turnstile** (ni autre anti-robot tiers). | Protection des formulaires publics par honeypot, temps minimal et limitation de débit uniquement. |
+| D-03 | **« Se souvenir de moi » : OUI.** Pairs : 30 jours. Admins et super admins : autorisé, mais cookie court (**24 h**) et **2FA toujours obligatoire** à chaque connexion complète. | `config/besypo.php` (`session.admin.remember_minutes`=1440, `session.pair.remember_minutes`=43200) ; durée appliquée à la connexion (`FortifyServiceProvider`). |
+| D-04 | **Mesure d'audience : OUI**, solution respectueuse de la vie privée, sans cookie tiers, auto-hébergeable, **sous consentement**. | ADR-015 : Matomo auto-hébergé. Chargée uniquement sur les pages publiques, après clic sur « Accepter » ; inactive tant que `MATOMO_URL` et `MATOMO_SITE_ID` sont vides. Jamais dans l'espace privé. |
+| D-05 | **Rôles : `super_admin`, `admin`, `pair`** (libellé métier « pair éducateur »). Le rôle `guest` est supprimé ; pas de rôle `moderateur` ni `victime`. | Seeder `RolesAndPermissionsSeeder`, enum `RoleUtilisateur`. |
+| D-06 | **Les victimes n'ont PAS accès à l'application.** Le **chat est interne** au personnel (admins et pairs), jamais avec la victime. | Aucun compte victime ; `TypeConversation` = `interne` / `cas` (conversation de cas entre membres du personnel) ; `archive_victime` ne désigne que l'import de l'historique. Permissions `chat.*` accordées aux pairs. |
+| D-07 | **Orientation sexuelle et identité de genre : collectées** (donnée sensible). | Chiffrées (cast `encrypted`), **consentement écrit explicite**, champ facultatif, **jamais exporté par défaut** (permission `victimes.exporter_donnees_sensibles`, réservée au super admin et non cochée par défaut dans les exports). Non collectées pour les mineurs (voir PROPOSITION_MINEURS). |
+| D-08 | **Consentement ÉCRIT** : case + date + version du texte + pièce signée téléversable (stockage privé). | Tables `textes_consentement` / `consentements` (phases 4) ; pièce signée dans `pieces_jointes` (disque privé). |
+| D-09 | **Politique de session** : admin verrouillage 10 min, expiration 30 min ; pair verrouillage 15 min, expiration 60 min. | `config/besypo.php` ; middleware `AppliquerPolitiqueSession` (état serveur) ; durée absolue 8 h (admin) / 12 h (pair). |
+| D-10 | **Rétention ILLIMITÉE.** | ADR-012 : paramètre configurable, `null` = conservation illimitée par défaut, aucune purge automatique. **Risque légal signalé** ci-dessous. |
+| D-11 | **Masquage rapide de l'écran pour les pairs : OUI.** | ADR-013 (comportement exact). |
+| D-12 | **Hébergement cPanel mutualisé** : pas de démon, files via cron, pas de Reverb obligatoire, pas de Node en production, assets compilés commités ou construits en CI. | ADR-014 + `docs/DEPLOIEMENT_CPANEL.md`. |
+| D-13 | **Victimes mineures : une proposition.** | `docs/PROPOSITION_MINEURS.md` (à valider par un juriste). |
+| D-14 | Statuts de cas : `ouvert`, `en_cours`, `transmis`, `clos`. Les noms de tables et de colonnes de `BASE_DE_DONNEES.md` font foi (identifiant public = **ULID**, tables en français). | Enum `StatutCas` ; `docs/instructions/` alignés (voir §3). |
+
+### Risque légal de la rétention illimitée (D-10) : à réévaluer par le client
+
+Le principe de **limitation de la conservation** (RGPD art. 5.1.e ; loi béninoise sur la protection des données à caractère personnel, code du numérique, contrôle de l'**APDP**) exige que les données identifiantes ne soient conservées **que le temps nécessaire** à la finalité. Une conservation illimitée de données de victimes de violences, y compris sensibles (orientation sexuelle, identité de genre, santé), expose BESYP à : sanction ou injonction de l'autorité, impossibilité de justifier la durée en cas de contrôle ou de demande d'effacement, et aggravation de l'impact d'une fuite. Atténuations déjà en place : chiffrement des champs sensibles, journal d'accès, droit à l'effacement traité à la demande (phase 11), sauvegardes chiffrées. **Recommandation** : fixer au moins une durée par catégorie (dossier clos, messages, journal) avec le juriste ; le paramètre existe déjà (`retention.*_mois`, `RETENTION_*_MOIS`) et il suffira de le renseigner puis d'ajouter la commande de purge/anonymisation (EX-CNF-03, phase 11) qui n'existe volontairement pas encore.
+
+## 2. ADR techniques (à valider)
+
+### ADR-001 : versions et compatibilité (vérifiées dans `vendor/`)
+Installé et vérifié sur **Laravel 13.45.0, PHP 8.3.30, Livewire 4.4.11** :
+
+| Paquet | Version retenue | Compatibilité constatée |
+|---|---|---|
+| laravel/fortify | 1.44.0 | Compatible Laravel 13 (installé, routes enregistrées). Embarque `laravel/passkeys` 0.3.0 (inutilisé, fonction `passkeys` désactivée). |
+| spatie/laravel-permission | 8.6.0 | « Laravel 12 and up » : compatible. `hasRole()` charge les rôles par `loadMissing` : pas d'exception avec `preventLazyLoading`. |
+| spatie/laravel-activitylog | 4.12.3 | Compatible. Migrations publiées puis fusionnées en une seule (colonnes `event`, `batch_uuid`, `ip`, `route`). |
+| pestphp/pest | 4.7.8 (+ plugin-laravel, plugin-livewire 4.1.0, arch intégré) | Compatible. Pest impose phpunit/phpunit **12.5.33** (le squelette demandait ^12.5.12 : respecté). |
+| larastan/larastan | 3.16.0 (phpstan 2.4.0) | Compatible. |
+| laravel/pint | 1.x (déjà au squelette) | Compatible. |
+| sweetalert2 | 11.26.26 (npm) | Utilisé en import dynamique, build ESM **sans** injection de style (voir ADR-006). |
+| tailwindcss / vite | 4.x / 8.4 | Compatibles (déjà au squelette). |
+| barryvdh/laravel-dompdf | 3.1.2 (dompdf 3.1.6) | Compatible Laravel 13, installé ; utilisé en phase 7 (rapports PDF). |
+| openspout/openspout | 5.3.0 | Compatible, installé ; utilisé en phase 7 (exports XLSX/CSV en flux, mémoire bornée). |
+
+Aucune incompatibilité bloquante constatée. Incidents d'outillage : téléchargements Composer interrompus par « Permission denied » sur des fichiers temporaires de `vendor/composer` (réessais suffisants, cause probable : antivirus Windows) ; `optimize-autoloader` désactivé dans `composer.json` pour le développement (génération de plus de 100 s sur ce poste) : la production exécute `composer install --no-dev --optimize-autoloader`.
+
+### ADR-002 : Fortify plutôt qu'une authentification maison
+Fortify fournit connexion, 2FA TOTP + codes de secours, reset à jeton, vérification e-mail. Personnalisations : chemins français (`config/fortify.php` `paths`), `Fortify::authenticateUsing` (message neutre, hash factice pour égaliser le temps, statut, verrouillage progressif 5 échecs = 15 min puis 10 = 60 min), réponses de reset neutres (pas d'énumération), pas de `Features::registration()` (aucune route d'inscription en phase 0 ; l'inscription du pair en 3 étapes est la phase 1).
+
+### ADR-003 : rôles et permissions
+spatie/permission pour les rôles et permissions, Policies pour la portée par objet (phases 3 à 5). Un seul rôle par utilisateur. `Gate::before` donne tout au `super_admin`. Matrice de ROLES_ET_PERMISSIONS §3 seedée (sans la colonne modérateur).
+
+### ADR-004 : tests et qualité
+Pest 4 (tests Feature, Architecture `arch()`), SQLite en mémoire pour la vitesse (`phpunit.xml`), contrôle de fuite de mot de passe désactivé en test (`PASSWORD_CHECK_BREACHES=false`). Pint (PSR-12 Laravel), Larastan niveau 5 en phase 0 puis relevé jusqu'à 8 (DoD), `composer audit`, `npm audit`.
+
+### ADR-005 : API Livewire 4 vérifiées dans `vendor/livewire/livewire` (corrections de la documentation)
+| Document | Citation Livewire 3 | Réalité Livewire 4.4 | Correction |
+|---|---|---|---|
+| TOAST §4, THREESTEP §5 | `Livewire.hook('request', ({fail}) => …)` | Toujours déclenché (compatibilité) mais l'API v4 est `Livewire.interceptRequest(({request, onError, onFailure, onResponse…}) => …)` | Remplacé par `interceptRequest` + `onError(({response, preventDefault}))` (implémenté dans `resources/js/toast.js`). |
+| LAYOUT §1-2 | Layout de page `layouts.app` ; « Alpine.plugin dans app.js via livewire:init » | v4 : layout par défaut `layouts::app` (clé `component_layout`) ; Livewire fournit Alpine ; événements `livewire:init`, `livewire:navigated`, `livewire:navigating` confirmés ; composants Alpine à déclarer sur `alpine:init` | Layouts = composants Blade anonymes `components/layouts/*` (ADR-020). |
+| SECURITE_LOGIN R-HDR-1 | `@alpinejs/csp` à brancher soi-même | v4 embarque le build CSP : `config/livewire.php` `'csp_safe' => true` (`livewire.csp.js`) ; le nonce est lu via `Vite::cspNonce()` | Remplacé par `csp_safe`. |
+| LAYOUT §4 | `data-livewire-progress-bar` | La barre est pilotée par l'attribut `data-no-progress-bar` sur la balise script et la config `navigate.show_progress_bar` | Mention supprimée. |
+| UI_UX, divers | `wire:model.blur`, `.live.debounce`, `wire:navigate.hover`, `@persist`, `#[Locked]`, `#[Url(as:)]`, `#[Computed]`, `#[Lazy]`, `#[Layout]`, `#[Title]` | Tous présents en v4 (`wire:navigate.hover` confirmé dans le JS) ; **`wire:model` est différé par défaut en v4** (équivalent de l'ancien `.defer`), `.live` pour l'envoi immédiat | Aucune correction de syntaxe ; rappel ajouté. |
+
+### ADR-006 : CSP stricte sans `unsafe-inline` ni `unsafe-eval`
+Nonce par requête (`Vite::useCspNonce()`), build CSP d'Alpine (`csp_safe`) : **pas d'expression inline complexe** dans les vues (objets littéraux, négations, appels de fonctions) ; la logique vit dans des composants `Alpine.data()` (`shell.js`). **Aucun attribut `style=""`** dans les vues (testé). SweetAlert2 est importé depuis `sweetalert2.esm.js` (variante sans injection de balise `<style>`), sa feuille est incluse dans `app.css`. Les URL d'asset Vite n'ont pas de `time()`.
+
+### ADR-007 : identifiants publics = ULID
+`BASE_DE_DONNEES.md` (colonne `ulid`, 26 caractères) fait foi ; les mentions `uuid` de `docs/instructions/` sont remplacées. Exception : la table `notifications` de Laravel garde une clé `uuid`.
+
+### ADR-008 : « Se souvenir de moi » et sessions longues
+Le cookie « remember » est un deuxième facteur de risque : durée 24 h pour les admins (2FA exigée à chaque connexion complète, donc pas de contournement durable), 30 jours pour les pairs. À la reprise par cookie, la politique d'inactivité repart de zéro mais le verrouillage et la durée absolue (8 h / 12 h) s'appliquent. Le cookie de session reste `HttpOnly`, `SameSite=Lax`, `Secure` en production ; en production `SESSION_COOKIE=__Host-besypo_session`.
+
+### ADR-009 : verrouillage de session côté serveur
+Le verrouillage n'est **pas** qu'une superposition JavaScript : l'état `verrouille` est stocké dans la session serveur et toutes les routes (sauf déverrouillage, déconnexion, masquage) redirigent vers `/verrouillage` (423 en JSON/Livewire). Le script `idle-lock.js` ne fait qu'anticiper l'échéance et envoyer un ping d'activité par minute. Conséquence : un brouillon Livewire non envoyé est perdu au verrouillage (la page est remplacée) ; à reconsidérer en phase 3 (formulaires longs) si le client l'exige.
+
+### ADR-010 : limitation de débit
+Connexion : 5/min par e-mail+IP, 30/min par IP, verrouillage de compte progressif ; 2FA 5/min ; déverrouillage 5 échecs puis déconnexion ; reset : 6 / 15 min par IP et 3 / h par adresse (middleware `LimiterDemandesReinitialisation`) en plus du plafond du broker (1/min). Réponses 429 neutres. En production, le cache de limitation est `database` (pas `file`).
+
+### ADR-011 : orientation sexuelle et identité de genre
+Collecte validée par le client (D-07). Mesures : champ facultatif, case de consentement dédiée en plus du consentement général, chiffrement applicatif, absence des exports et des e-mails/notifications/chat, accès journalisé, permission distincte. Phase 4 : tests de chiffrement (valeur illisible en base) et d'exclusion des exports.
+
+### ADR-012 : rétention illimitée par défaut
+`config/besypo.php` `retention.*` = `null` (illimité), table `parametres` `retention.*_mois` nulle, aucune commande ni tâche planifiée de purge. Voir le risque légal en §1.
+
+### ADR-013 : masquage rapide (comportement exact)
+Bouton « Masquer » dans la barre du haut et raccourci **Alt + Maj + M** (gabarit `app`, pairs et admins). À l'activation : (1) sans aucune requête préalable, l'application est remplacée par un écran neutre vide (« Document », titre d'onglet « Document ») ; (2) une requête `POST /session/masquer` verrouille la session côté serveur ; (3) la page est remplacée (`location.replace`, sans entrée d'historique) par l'écran de verrouillage **neutre** (sans nom ni logo) qui demande le mot de passe. **Ce n'est pas un bouton « Quitter vite »** : aucune déconnexion, aucune navigation vers un site externe, aucune apparence trompeuse (l'écran ne prétend pas être une autre application). Limites assumées : l'historique et les onglets restent visibles dans le navigateur ; le titre de l'onglet et l'icône peuvent trahir le site jusqu'à la redirection ; si le réseau est coupé, l'écran est masqué mais le verrou serveur n'est posé qu'au retour du réseau. Formation des pairs recommandée.
+
+### ADR-014 : cPanel mutualisé
+Pas de démon : files en base, planificateur déclenché par **un cron par minute** (`php artisan schedule:run`), qui lance `queue:work --stop-when-empty --max-time=50` ; pas de Reverb (chat par `wire:poll.visible`, phase 6) ; pas de Node en production : **`public/build` est commité** (retiré du `.gitignore`) ; l'application vit hors de `public_html` (variante A) ou est protégée par un `.htaccess` racine (variante B). Détails et sauvegardes dans `docs/DEPLOIEMENT_CPANEL.md`.
+
+### ADR-015 : mesure d'audience = Matomo auto-hébergé
+Critères : sans cookie tiers, données chez BESYP, consentement. **Matomo** (PHP + MySQL) s'installe sur cPanel (sous-domaine dédié), contrairement à Plausible CE (Elixir + ClickHouse) et Umami (Node), incompatibles avec un hébergement mutualisé. Mise en œuvre : bandeau de consentement (public uniquement, cookie `bp_consent` 6 mois), traceur chargé après acceptation (`setConsentGiven`), IP anonymisée à configurer côté Matomo (2 octets), CSP étendue au seul domaine Matomo configuré. Alternative sans consentement possible (Matomo en mode sans cookie) à étudier avec le juriste/l'APDP.
+
+### ADR-016 : sauvegardes (à documenter, procédure dans DEPLOIEMENT_CPANEL)
+Cron quotidien `mysqldump` compressé et **chiffré** (GPG ou `openssl enc`, clé hors serveur), rotation 35 jours, copie hors hébergement ; `APP_KEY` sauvegardée séparément (hors dépôt) : sans elle, les champs chiffrés sont perdus. Restauration testée en phase 11.
+
+### ADR-017 : Laravel Boost
+`CLAUDE.md` et `AGENTS.md` du squelette demandent d'installer Laravel Boost (`composer require laravel/boost --dev` puis `boost:install`). **Non installé** : outil d'assistance interactif qui réécrit ces fichiers, hors périmètre de la phase 0. À décider.
+
+### ADR-018 : mineurs
+Voir `docs/PROPOSITION_MINEURS.md` (à valider par un juriste).
+
+### ADR-019 : Larastan et niveau d'analyse
+Niveau 5 en phase 0 (`phpstan.neon`), à relever niveau par niveau jusqu'à 8 au fil des phases (DoD).
+
+### ADR-020 : emplacement des gabarits
+`LAYOUT_INSTRUCTION` prévoyait `resources/views/layouts/*` ; les gabarits sont des composants Blade anonymes `resources/views/components/layouts/{base,public,auth,app}.blade.php`, utilisables en `<x-layouts.app>` par les pages Blade et par `#[Layout('layouts.app')]` pour Livewire. Sous-composants dans `components/layout/*` et `components/ui/*`.
+
+## 2 bis. Décisions de la session du 2026-12-08 (phase 1)
+
+| Réf. | Décision | Effet |
+|---|---|---|
+| D-15 | **Inscription du pair avec vérification de l'e-mail puis approbation par un admin avant tout accès.** | Compte `en_attente` créé à la fin de l'étape 3 ; seule l'approbation passe le statut à `actif` ; refus = statut `archive` + motif (e-mail à la personne) ; la même adresse ne peut pas se réinscrire (réponse neutre). Une adresse non vérifiée ne peut pas être approuvée. |
+| D-16 | **Audience : Matomo unique, auto-hébergé (recommandé).** | Reconduit ADR-015 ; aucune intégration en phase 1 (seulement la configuration `besypo.analytics`). |
+| D-17 | **Laravel Boost non installé** malgré la demande de `CLAUDE.md`/`AGENTS.md`. | Reconduit ADR-017 : il réécrit les fichiers d'instructions du dépôt. |
+| D-18 | **Chiffres inchangés** : verrouillage 10 min (admin) / 15 min (pair), expiration 30/60 min, remember 24 h / 30 j, délai de réponse annoncé 48 h ouvrées (à valider). | Aucune modification de `config/besypo.php` sur ces valeurs. |
+
+### ADR-021 : inscription sans énumération
+THREESTEP §1 prévoyait un message d'unicité neutre à l'étape 2. Or une erreur à l'étape 2 distingue déjà un compte existant d'un compte nouveau. Retenu : **aucune vérification d'unicité avant l'étape 3** ; à l'envoi, que l'adresse ou le téléphone existent ou non, l'écran est identique (redirection vers « Vérifiez votre e-mail ») ; en cas de doublon rien n'est créé et le titulaire de l'adresse reçoit un e-mail d'information (`InscriptionNonAboutie`). Un hachage est toujours calculé pour égaliser le temps.
+
+### ADR-022 : vérification d'e-mail sans connexion
+Fortify `emailVerification` désactivé : la vérification exige d'être connecté, or le compte n'est pas encore approuvé. Routes maison `verification.notice|verify|send` (mêmes noms, donc le middleware `verified` continue de fonctionner) : lien signé 60 min, rejouable sans effet, renvoi limité à 6/h par IP + adresse, réponse neutre. Les administrateurs ne sont prévenus (base + e-mail) qu'une fois, après vérification.
+
+### ADR-023 : état du formulaire d'inscription
+Le mot de passe n'est jamais écrit en session ni journalisé ; il vit dans l'état du composant Livewire (jeton signé, vidé après l'envoi) donc doit être ressaisi après un rechargement. Identité et e-mail sont gardés en session. Anti-robot sans service tiers (D-02) : champ piège, délai minimal de 3 s (chronomètre `#[Locked]`), 5 envois/h par IP.
+
+## 3. Documents mis à jour le 2026-12-07
+`docs/instructions/` alignés sur BASE_DE_DONNEES (ULID, statuts de cas, rôles), suppression du mode sombre, API Livewire 4, politique de session, chat interne, rétention. Voir les bandeaux « Mise à jour 2026-12-07 » en tête de chaque fichier modifié.

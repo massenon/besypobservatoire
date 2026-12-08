@@ -1,0 +1,198 @@
+# PLAN_IMPLEMENTATION : plan de A à Z
+
+Projet **besypo-laravel**. Version 1.0, 7 décembre 2026. Découpe la réalisation en 12 phases (0 à 11). Exigences : [SRS.md](SRS.md), [NFRS.md](NFRS.md), [FRS.md](FRS.md) ; base : [BASE_DE_DONNEES.md](BASE_DE_DONNEES.md) ; tests : [PLAN_DE_TESTS.md](PLAN_DE_TESTS.md) ; conventions : [STANDARDS_DEVELOPPEMENT.md](STANDARDS_DEVELOPPEMENT.md).
+
+## Sommaire
+1. [Principes et hypothèses](#1-principes-et-hypothèses)
+2. [Vue d'ensemble](#2-vue-densemble)
+3. [Définition de « terminé » commune](#3-définition-de-terminé-commune-dod)
+4. [Phases détaillées](#4-phases-détaillées)
+5. [Dépendances](#5-dépendances)
+6. [Risques du plan](#6-risques-du-plan)
+7. [Jalons et recette](#7-jalons-et-recette)
+8. [Traçabilité](#8-traçabilité)
+
+## 1. Principes et hypothèses
+
+- Stack du squelette : PHP 8.3, Laravel 13.45, Livewire 4.4 (versions à épingler ; toute API Livewire utilisée est vérifiée sur la documentation 4.x avant usage).
+- Chaque phase livre un incrément **utilisable et testé** ; sécurité et journalisation sont intégrées dès la phase 0 (pas ajoutées à la fin).
+- Ordre de conversion de l'audit respecté : authentification, référentiels, pairs, victimes, cas/suivi, chat, rapports/exports, PWA (audit d'architecture §5).
+- **Git/GitHub : aucun push ni dépôt distant avant la fin**, quand l'implémentation est 100 % fonctionnelle et recettée (décision client). Les commits locaux éventuels suivent [STANDARDS_DEVELOPPEMENT.md](STANDARDS_DEVELOPPEMENT.md) ; la phase 11 contient l'étape finale « publication des dépôts ».
+- Estimation d'effort **relative** en points de charge (1 point = environ 1 jour-développeur senior, ordre de grandeur) ; intervalle = incertitude ; à recaler après la phase 0.
+- Le dump legacy n'est pas disponible : la phase 10 dépend de sa fourniture (Q-01) ; la phase 5 reste exécutable sans, avec des valeurs de référentiel par défaut.
+
+## 2. Vue d'ensemble
+
+| Phase | Intitulé | Effort (pts) | Sprint | Dépend de |
+|---|---|---|---|---|
+| 0 | Socle et sécurité | 10 à 14 | S1 | — |
+| 1 | Authentification | 8 à 12 | S2 | 0 |
+| 2 | Référentiels | 4 à 6 | S3 | 1 |
+| 3 | Pairs | 8 à 11 | S3 à S4 | 1, 2 |
+| 4 | Victimes | 12 à 16 | S4 à S5 | 3 |
+| 5 | Cas et suivi | 14 à 20 | S5 à S7 | 2, 4 |
+| 6 | Chat et notifications | 9 à 13 | S7 à S8 | 1, 5 |
+| 7 | Rapports et exports | 10 à 14 | S8 à S9 | 5 |
+| 8 | Tableau de bord KPIs | 5 à 8 | S9 | 5, 7 |
+| 9 | PWA, SEO, performance | 7 à 10 | S10 | 0 à 8 |
+| 10 | Import des données | 10 à 15 | S10 à S11 | 4, 5, 6, dump |
+| 11 | Recette et durcissement | 12 à 18 | S11 à S12 | toutes |
+| Total | | 109 à 157 | environ 12 sprints de 2 semaines pour 1 à 2 développeurs | |
+
+Chemin critique : 0, 1, 3, 4, 5, 10, 11. Les phases 6, 7, 8 peuvent être parallélisées après la phase 5 si deux développeurs sont disponibles.
+
+## 3. Définition de « terminé » commune (DoD)
+
+Une tâche est terminée lorsque :
+1. le code respecte les standards (Pint, Larastan niveau 8, ESLint) ;
+2. les tests unitaires, fonctionnels et Livewire associés passent ; chaque Policy touchée a ses tests d'autorisation (propriétaire, autre pair, admin, anonyme) ;
+3. aucune requête SQL concaténée, aucun `{!! !!}` sur du contenu utilisateur, validation par Form Request/Form Object ;
+4. les écritures et consultations sensibles sont journalisées ;
+5. les messages sont en français, accessibles (axe-core sans violation sur l'écran), responsive 390/768/1024/1440 ;
+6. aucune erreur ni avertissement dans les journaux pendant le parcours testé ;
+7. la documentation concernée (docs/, README) est à jour ;
+8. aucun secret ni donnée réelle dans le diff ;
+9. revue de code par un pair effectuée.
+
+## 4. Phases détaillées
+
+### Phase 0 : Socle et sécurité
+**Objectif** : poser une base saine et sûre avant toute fonctionnalité.
+**Livrables**
+- Verrouillage des versions (`composer.lock`, `package-lock.json`), PHP 8.3, extensions requises, `.env.example` sans valeur réelle, `.gitignore` (dumps, logs, `.env`, `storage` privé, exports).
+- Paquets (après ADR) : Fortify, spatie/laravel-permission, spatie/laravel-activitylog, Pest + plugins (Livewire, arch), Larastan, Pint, PhpSpreadsheet/openspout, DomPDF, SweetAlert2, Chart.js (dynamique), Faker fr_FR (dev).
+- Structure en couches (`Domain`, `Actions`, `Services`, `Livewire`, `Policies`), tests d'architecture `arch()`.
+- Configuration Tailwind avec les tokens de `refonte.css` (couleurs, rayons, ombre, Montserrat auto-hébergée), composants Blade de base (`x-button`, `x-input`, `x-badge`, `x-dialog`, `x-kpi`), layouts public et application (`LAYOUT.md`), composant de toasts SweetAlert2 (`TOAST.md`).
+- Middleware : en-têtes de sécurité et CSP à nonce, `noindex` des zones privées, force HTTPS, throttle, journal d'accès.
+- Pages d'erreur françaises (403, 404, 419, 429, 500, 503) ; configuration des journaux (JSON, masquage).
+- Migrations socle (01 à 07 de [BASE_DE_DONNEES.md](BASE_DE_DONNEES.md) §8), enums du domaine.
+- CI locale (script) : Pint, Larastan, Pest, `composer audit`, `npm audit`, scan de secrets, build Vite, budgets de performance.
+**Critère de sortie** : application vide qui démarre, `arch()` et tests de socle verts, en-têtes de sécurité vérifiés, build Vite sous budget, aucune dépendance vulnérable haute/critique.
+**Dépendances** : aucune. **Risques** : choix de versions Livewire 4/Laravel 13 récents (vérifier compatibilité des paquets spatie et Fortify avec Laravel 13) ; atténuation : ADR et spike d'une demi-journée par paquet. **Exigences** : EX-ARC-01..05, EX-SEC-01..07, EX-SEC-10..16, EX-SEO-01, EX-QUA-02..04.
+
+### Phase 1 : Authentification
+**Livrables** : écrans SCR-AUT-01 à SCR-AUT-08 ; Fortify configuré (connexion unique par e-mail, 2FA TOTP, confirmation de mot de passe, reset sécurisé, throttle) ; migrations 01, 09 ; commande `besypo:admin-creer` ; seeders de rôles/permissions ; invitation et engagement de confidentialité ; demande d'accès (honeypot, throttle) ; verrouillage, `last_seen_at`, expiration d'inactivité ; e-mails (invitation, reset, changement de mot de passe) ; redirections 301 des anciennes URL.
+**Critère de sortie** : tests TS-03, TS-04, TS-06 (PLAN_DE_TESTS) verts ; un admin sans 2FA ne peut rien faire d'autre que l'activer ; aucune inscription publique ne donne accès ; message identique compte inconnu/mauvais mot de passe ; parcours clavier et lecteur d'écran validé.
+**Dépendances** : phase 0, SMTP de test (ou transport `log` en local). **Risques** : SMTP indisponible (R-06) ; adoption 2FA (R-05). **Exigences** : EX-AUT-01..06 ; RG-001..003, 006..008 ; audit SEC-C2, C3, E3.
+
+**Avancement phase 1 (2026-12-08) : réalisée, avec les écarts ci-dessous.**
+- Fait : inscription du pair en 3 étapes (Livewire `Auth\Inscription`, `/inscription`), compte `en_attente`, e-mail de vérification à lien signé (60 min, sans connexion), écran d'attente (`/en-attente-approbation`), page admin « Demandes d'inscription » (`/admin/demandes-inscription`, approuver ou refuser avec motif, notifications base + e-mail, journal d'activité, compteur dans le menu et le tableau de bord admin), migration `demandes_acces`, `DemandeAccesPolicy`, Actions `DeposerDemandeInscription`, `VerifierEmailInscription`, `TraiterDemandeInscription`. Connexion, 2FA obligatoire des admins, déconnexion, verrouillage (10/15 min), « se souvenir de moi » (24 h / 30 j), mot de passe oublié : déjà livrés en phase 0 et couverts par de nouveaux tests. Ajout : « Se déconnecter de tous les appareils » (profil sécurité).
+- Écarts : table `invitations`, invitation par un admin et commande de création de pairs reportées en phase 3 (création/invitation) ; redirections 301 des anciennes URL : sans objet (aucune URL legacy exposée, voir tests 404) ; abstraction d'audience : seule la configuration Matomo existe (`config/besypo.php` `analytics`), aucune intégration ici.
+- Tests : voir `tests/Feature/Inscription/*` et `tests/Feature/Securite/ParcoursAuthentificationTest.php` ; parcours navigateur Chrome vérifié (inscription, e-mail en mailer `log`, approbation admin, connexion).
+
+### Phase 2 : Référentiels
+**Livrables** : SCR-REF-01/02 pour catégories, types de violence, types de service ; `ReferentielPolicy` ; migration 08 ; `ReferentielsSeeder` ; table Livewire générique réutilisable (`x-table`, tri/recherche/pagination serveur) qui servira à tous les modules.
+**Critère de sortie** : unicité en base, suppression refusée si utilisé, désactivation, journal ; tests de table (pagination, tri, recherche, état vide) ; axe-core sans violation.
+**Dépendances** : phase 1. **Risques** : valeurs réelles inconnues (Q-01) ; seeder provisoire. **Exigences** : EX-REF-01..04, RG-010, RG-011.
+
+### Phase 3 : Pairs
+**Livrables** : SCR-PAI-01 à 05 ; `UserPolicy` ; création/invitation/approbation, suspension, archivage, réaffectation (Action transactionnelle), fiche à onglets ; migrations 10 (consentement) si nécessaire ; paramètres de base (EX-PAR-01, 02).
+**Critère de sortie** : cycle de vie complet des statuts testé ; archivage bloqué avec dossiers actifs ; un pair ne peut accéder à aucune page admin (403) ; journalisation de chaque changement.
+**Dépendances** : phases 1 et 2. **Risques** : définition exacte de la réaffectation en cours de cas (Q-10). **Exigences** : EX-PAI-01..05, EX-PAR-01..04, RG-012, RG-013.
+
+### Phase 4 : Victimes
+**Livrables** : migrations 10, 11, 12, 16 ; modèle `Victime` (casts `encrypted`, empreintes, trait `ChampsChiffres`) ; `VictimePolicy` et scope `visiblePar` ; SCR-VIC-01 à 03 ; consentement versionné ; détection de doublon ; pièces jointes privées (service `FichiersPrives`, téléchargement autorisé, ré-encodage des images) ; journal d'accès ; suppression logique avec motif ; seeders `TexteConsentementSeeder`.
+**Critère de sortie** : tests d'accès croisés (TS-02), de chiffrement (valeur illisible en base), d'upload (TS-07), de consentement (TS-08) verts ; aucun N+1 (tests de nombre de requêtes) ; URL d'une victime d'un autre pair = 404.
+**Dépendances** : phase 3. **Risques** : sur-collecte (R-10), photos (R-11), perte de clé (R-08) ; atténuation : champs facultatifs, procédure de clé dès cette phase. **Exigences** : EX-VIC-01..08, RG-004, 014..016, 025, 026.
+
+### Phase 5 : Cas et suivi
+**Livrables** : migrations 07, 13, 14, 15 ; Actions `DeclarerCas`, `AjouterSuivi`, `ChangerStatutCas`, `RouvrirCas`, `SupprimerCas` ; générateur de numéro transactionnel ; machine d'états dans `Domain` ; `CasPolicy` ; SCR-CAS-01 à 04 (liste, assistant de déclaration, fiche à onglets, suivi) ; pièces jointes de cas ; corbeille admin.
+**Critère de sortie** : TS-02 étendu aux cas ; 100 créations concurrentes = 100 numéros uniques ; transitions interdites refusées ; suivis non modifiables par un pair ; création victime + cas atomique ; déclaration d'un cas < 3 min en mobile (chronométré sur prototype).
+**Dépendances** : phases 2 et 4. **Risques** : statuts attendus par l'observatoire (Q-11) ; complexité de l'assistant ; atténuation : machine d'états isolée et testée. **Exigences** : EX-CAS-01..08, RG-020..025.
+
+### Phase 6 : Chat et notifications
+**Livrables** : migration 17 ; conversations liées à un cas ou internes ; messages chiffrés, accusés de lecture, `wire:poll` adaptatif ; notifications in-app et e-mails minimaux (`NOTIFICATIONS_SYSTEM.md`) ; compteur de non-lus sans N+1 ; préférences ; rappels de cas sans suivi (commande planifiée).
+**Critère de sortie** : non-participant = 404 ; aucune donnée de victime dans les e-mails (test) ; messages non supprimables ; 2 requêtes maximum pour les compteurs de la barre latérale.
+**Dépendances** : phases 1 et 5 ; décision Q-08 (canal avec la victime ou interne). **Risques** : périmètre incertain du chat (R-12) ; atténuation : v1 = messagerie interne, extension ultérieure. **Exigences** : EX-CHT-01..05, EX-NTF-01..04, RG-030..032.
+
+### Phase 7 : Rapports et exports
+**Livrables** : migration 19 ; services de requêtes pour les 6 rapports (SCR-RAP-01) avec année et filtres ; graphiques Chart.js différés avec alternative tabulaire ; exports XLSX/CSV/PDF côté serveur, journalisés, URL signées, confirmation de mot de passe ; seuil de confidentialité ; exports de listes avec permission.
+**Critère de sortie** : tests de parité (§8 de PLAN_DE_TESTS) sur jeu de données de référence synthétique ; export journalisé ; pair limité à son périmètre ; mémoire bornée sur 50 000 lignes (streaming).
+**Dépendances** : phase 5. **Risques** : écarts de définition vs legacy (R-04) ; atténuation : liste d'écarts attendus validée par le client. **Exigences** : EX-RAP-01..08, RG-033, 034.
+
+### Phase 8 : Tableau de bord KPIs
+**Livrables** : SCR-DSH-01/02 ; agrégats indexés et cache 60 s ; graphiques ; alertes (cas sans suivi, demandes à échéance, admin sans 2FA) ; recherche globale (Could).
+**Critère de sortie** : compteurs identiques aux listes ; LCP < 2 s sur jeu volumineux ; graphiques accessibles.
+**Dépendances** : phases 5 et 7. **Risques** : performance des agrégats ; atténuation : table de synthèse si besoin. **Exigences** : EX-DSH-01..05.
+
+### Phase 9 : PWA, SEO, performance
+**Livrables** : manifest valide et icônes PNG ; service worker unique (assets versionnés seulement, page hors-ligne, vidage à la déconnexion) ; invitation d'installation ; composant `<head>` (SEO, OG, JSON-LD public), `robots.txt`, `sitemap.xml`, `noindex` partout en privé ; budgets de performance, Brotli/gzip, cache immuable, images WebP/AVIF ; Lighthouse CI.
+**Critère de sortie** : Lighthouse mobile > 90 aux 4 catégories sur pages publiques, Perf > 90 et Accessibilité > 95 sur écrans clés connectés ; aucun cache de page privée (test navigateur) ; aucune ressource tierce.
+**Dépendances** : phases 0 à 8. **Risques** : CSP vs Livewire/Alpine (build CSP d'Alpine à vérifier avec Livewire 4) ; atténuation : spike en phase 0 et test dédié. **Exigences** : EX-PWA-01..04, EX-SEO-01..09, EX-PER-01..13, EX-ACC-01..12.
+
+### Phase 10 : Import des données
+**Livrables** : migrations 20, 21 ; commande `besypo:import-legacy` (dry-run, anonymisation, idempotence, rollback) ; services de mapping par table ([BASE_DE_DONNEES.md](BASE_DE_DONNEES.md) §10) ; file d'anomalies et écran admin ; rapport de parité ; procédure d'exploitation (sauvegarde, exécution, validation, nettoyage) ; répétition sur une copie anonymisée.
+**Critère de sortie** : deux exécutions successives = même état ; rapport de parité sans écart non expliqué ; rollback validé sur copie ; refus sans `--anonymize` hors production ; aucune ligne de dump dans le dépôt ; client signe la liste des anomalies résiduelles.
+**Dépendances** : phases 4, 5, 6 ; **dump legacy fourni** (Q-01) ; validation des règles de nettoyage par le client. **Risques** : R-02, R-03 ; atténuation : mapping tolérant, développement d'abord contre un dump synthétique reconstitué du code legacy. **Exigences** : EX-IMP-01..08, RG-043, 044.
+
+### Phase 11 : Recette et durcissement
+**Livrables** : revue de sécurité complète (TS-01 à TS-12, outils d'analyse, test d'intrusion interne), recette fonctionnelle UAT, accessibilité (axe-core + audit manuel clavier/lecteur d'écran), charge (100 utilisateurs), sauvegarde/restauration testée, runbook et procédure de déploiement et de retour arrière, AIPD et registre des traitements (livrés par le client avec l'appui de l'équipe), module droits des personnes et commande de rétention (EX-CNF), rotation des secrets hérités, gel de version ; **étape finale : publication des dépôts GitHub** seulement après signature de la recette.
+**Critère de sortie** : 0 anomalie critique/élevée ouverte ; couverture > 80 % (100 % Policies) ; Lighthouse atteint ; recette signée par BESYP ; checklist de mise en production complète ; sauvegarde restaurée avec succès.
+**Dépendances** : toutes. **Risques** : découvertes tardives, indisponibilité des testeurs ; atténuation : UAT incrémentaux en fin de chaque sprint dès la phase 4. **Exigences** : EX-CNF-01..04, EX-SEC-17..23, EX-OPS, EX-QUA.
+
+## 5. Dépendances
+
+```mermaid
+flowchart LR
+  P0[0 Socle] --> P1[1 Auth]
+  P1 --> P2[2 Référentiels]
+  P1 --> P3[3 Pairs]
+  P2 --> P3
+  P3 --> P4[4 Victimes]
+  P2 --> P5[5 Cas]
+  P4 --> P5
+  P5 --> P6[6 Chat]
+  P5 --> P7[7 Rapports]
+  P7 --> P8[8 Dashboard]
+  P5 --> P8
+  P8 --> P9[9 PWA SEO perf]
+  P4 --> P10[10 Import]
+  P5 --> P10
+  P6 --> P10
+  P9 --> P11[11 Recette]
+  P10 --> P11
+```
+
+Dépendances externes : dump legacy (phase 10), SMTP (phase 1), textes juridiques de consentement, mentions légales et rétention (phases 4 et 11), hébergement et cron (phases 9 et 11), design system (`UI_UX_DESIGN_SYSTEM.md`).
+
+## 6. Risques du plan
+
+| Risque | Phase | Mitigation |
+|---|---|---|
+| Compatibilité des paquets avec Laravel 13 / Livewire 4 | 0 | Spikes, ADR, repli sur alternative |
+| Dump indisponible ou différent du modèle déduit | 10 | Mapping tolérant, rapport d'anomalies, dump synthétique de développement |
+| Décisions client en attente (Q-02, Q-03, Q-08, Q-11) | 3, 5, 6 | Hypothèses explicites BRS §11, changements isolés (enums, seeders) |
+| Dette de tests de sécurité en fin de projet | 11 | Tests de sécurité écrits dès chaque phase (DoD n°2) |
+| Performance de listes sur champs chiffrés | 4, 5 | Tris sur colonnes non sensibles, index, limites de recherche |
+| Hébergement mutualisé (files, connexions) | 9, 11 | Files en base, cron, retry de connexion |
+| Fuite via jeux de test | toutes | Factories uniquement, anonymisation obligatoire |
+
+## 7. Jalons et recette
+
+| Jalon | Contenu | Après sprint |
+|---|---|---|
+| J1 Socle et accès | Phases 0 et 1 : connexion sécurisée, 2FA | S2 |
+| J2 Gestion des pairs et référentiels | Phases 2 et 3 | S4 |
+| J3 Dossiers | Phases 4 et 5 : déclaration et suivi de bout en bout (démonstration client) | S7 |
+| J4 Pilotage | Phases 6 à 8 : chat, rapports, tableau de bord | S9 |
+| J5 Finitions et données | Phases 9 et 10 | S11 |
+| J6 Recette et mise en service | Phase 11, publication GitHub | S12 |
+
+UAT : séance client à chaque jalon J2 à J5 avec les personas admin et pair ; anomalies suivies jusqu'à clôture.
+
+## 8. Traçabilité
+
+| Phase | Exigences | Audit traité |
+|---|---|---|
+| 0 | EX-ARC, EX-SEC-01..16 | SEC-C5, E1, E2, E6, E7 ; ARC-S9 |
+| 1 | EX-AUT | SEC-C2, C3, E3, M7 ; ARC-S2..S4, S8 |
+| 2 | EX-REF | ARC §3.2 |
+| 3 | EX-PAI, EX-PAR | SEC-M7 ; ARC-S4 |
+| 4 | EX-VIC | SEC-C4, E4, E5, M5 ; ARC-S5 |
+| 5 | EX-CAS | SEC-C1 ; ARC §3.3 |
+| 6 | EX-CHT, EX-NTF | SEC-M6 |
+| 7 | EX-RAP | ARC §3.2 ; SEC-E4 |
+| 8 | EX-DSH | ARC §3.2 |
+| 9 | EX-PWA, EX-SEO, EX-PER, EX-ACC | FSE-S1..S10, A1..A10, P1..P6 ; SEC-M8 |
+| 10 | EX-IMP | ARC §2.3 |
+| 11 | EX-CNF, EX-OPS, EX-QUA | SEC-M5 ; SEC §5 |

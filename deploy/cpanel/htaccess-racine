@@ -1,0 +1,22 @@
+# .htaccess RACINE pour cPanel : variante « tout le projet dans public_html ».
+# Recommandé : placer l'application HORS de public_html (voir docs/DEPLOIEMENT_CPANEL.md, variante A).
+# Cette variante B redirige tout vers public/ et interdit l'accès direct aux fichiers sensibles du projet.
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Jamais servi : fichiers cachés, dumps, journaux, configuration, dépendances, code applicatif
+    RewriteRule (^|/)\.(?!well-known/) - [F,L]
+    RewriteRule \.(env|sql|sqlite|bak|old|orig|log|ini|lock|md|apk|stub)$ - [F,L,NC]
+    RewriteRule ^(app|bootstrap|config|database|deploy|docs|lang|resources|routes|storage|tests|vendor|node_modules)(/|$) - [F,L,NC]
+    RewriteRule ^(artisan|composer\.json|composer\.lock|package\.json|package-lock\.json|vite\.config\.js|phpunit\.xml|error_log)$ - [F,L,NC]
+
+    # Tout le reste est servi depuis public/
+    RewriteCond %{REQUEST_URI} !^/public/
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
+
+<FilesMatch "^(\.env.*|composer\.(json|lock)|error_log|php\.ini|\.user\.ini)$">
+    Require all denied
+</FilesMatch>
