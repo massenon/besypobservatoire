@@ -8,11 +8,14 @@ use App\Domain\Enums\Genre;
 use App\Domain\Enums\RoleUtilisateur;
 use App\Domain\Enums\StatutUtilisateur;
 use App\Notifications\ReinitialisationMotDePasse;
+use App\Services\Parametres\Parametres;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -98,10 +101,38 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->two_factor_secret !== null && $this->two_factor_confirmed_at !== null;
     }
 
-    /** 2FA obligatoire pour les administrateurs, recommandée pour les pairs. */
+    /** 2FA obligatoire pour les administrateurs ; pour les pairs, selon le paramètre `securite.double_facteur_pairs` (recommandée par défaut). */
     public function doitActiverDoubleFacteur(): bool
     {
-        return $this->estAdmin() && ! $this->aDoubleFacteur();
+        if ($this->aDoubleFacteur()) {
+            return false;
+        }
+
+        return $this->estAdmin() || ($this->estPair() && app(Parametres::class)->texte('securite.double_facteur_pairs', 'recommande') === 'obligatoire');
+    }
+
+    /** @param  Builder<User>  $requete */
+    public function scopePairs(Builder $requete): void
+    {
+        $requete->role(RoleUtilisateur::Pair->value);
+    }
+
+    /** Invitation non acceptée : compte créé par un administrateur, sans mot de passe. */
+    public function invitationEnAttente(): bool
+    {
+        return $this->statut === StatutUtilisateur::EnAttente && $this->password === null;
+    }
+
+    /** @return HasMany<Victime, $this> */
+    public function victimesReferent(): HasMany
+    {
+        return $this->hasMany(Victime::class, 'pair_referent_id');
+    }
+
+    /** @return HasMany<Cas, $this> */
+    public function casResponsable(): HasMany
+    {
+        return $this->hasMany(Cas::class, 'pair_responsable_id');
     }
 
     public function nomComplet(): string

@@ -4,12 +4,18 @@
         ['route' => 'tableau-de-bord', 'label' => 'Tableau de bord', 'icon' => 'home', 'pattern' => 'tableau-de-bord'],
     ];
     if ($u?->estAdmin()) {
-        $liens[] = ['route' => 'admin.tableau-de-bord', 'label' => 'Administration', 'icon' => 'shield', 'pattern' => 'admin.*'];
+        $liens[] = ['route' => 'admin.tableau-de-bord', 'label' => 'Administration', 'icon' => 'shield', 'pattern' => 'admin.tableau-de-bord'];
     }
     $enAttente = 0;
     if ($u?->can('pairs.approuver')) {
         $enAttente = \App\Models\DemandeAcces::enAttente()->count();
         $liens[] = ['route' => 'admin.demandes.index', 'label' => 'Demandes d\'inscription', 'icon' => 'user', 'pattern' => 'admin.demandes.*', 'count' => $enAttente];
+    }
+    if ($u?->can('pairs.voir')) {
+        $liens[] = ['route' => 'admin.pairs.index', 'label' => 'Pairs éducateurs', 'icon' => 'users', 'pattern' => 'admin.pairs.*'];
+    }
+    if ($u?->can('parametres.voir')) {
+        $liens[] = ['route' => 'admin.parametres.index', 'label' => 'Paramètres', 'icon' => 'cog', 'pattern' => 'admin.parametres.*'];
     }
     $liens[] = ['route' => 'profil.securite', 'label' => 'Sécurité du compte', 'icon' => 'lock', 'pattern' => 'profil.*'];
 @endphp

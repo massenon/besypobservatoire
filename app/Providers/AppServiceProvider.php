@@ -12,6 +12,7 @@ use App\Models\TypeViolence;
 use App\Models\User;
 use App\Models\Victime;
 use App\Policies\ReferentielPolicy;
+use App\Services\Parametres\Parametres;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Event;
@@ -24,7 +25,7 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        $this->app->singleton(Parametres::class);
     }
 
     public function boot(): void

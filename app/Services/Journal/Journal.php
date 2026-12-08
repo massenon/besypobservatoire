@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Journal;
 
 use App\Models\User;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Log;
 use Spatie\Activitylog\Models\Activity;
 
@@ -31,6 +32,27 @@ final class Journal
             ->log($evenement);
 
         Log::channel('securite')->info($evenement, ['user_id' => $acteur?->id, 'ip' => $ip, 'route' => $route] + $donnees);
+    }
+
+    /**
+     * Événement de gestion (comptes, paramètres) rattaché à un objet. Propriétés = noms de champs, statuts, décomptes :
+     * jamais de valeur d'identité, d'adresse, de récit ni de secret.
+     *
+     * @param  array<string, mixed>  $proprietes
+     */
+    public static function gestion(string $log, string $evenement, ?User $acteur, ?Model $sujet = null, array $proprietes = []): void
+    {
+        $ip = self::ipTronquee(request()->ip());
+        $route = request()->route()?->getName();
+
+        $activite = activity($log)->causedBy($acteur)->event($evenement)->withProperties($proprietes);
+        if ($sujet !== null) {
+            $activite->performedOn($sujet);
+        }
+        $activite->tap(function (Activity $a) use ($ip, $route): void {
+            $a->setAttribute('ip', $ip);
+            $a->setAttribute('route', $route);
+        })->log($evenement);
     }
 
     public static function empreinteEmail(string $email): string

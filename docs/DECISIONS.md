@@ -145,5 +145,24 @@ L'option `--admin-emails` de BASE_DE_DONNEES §10.2 n'est pas implémentée (con
 ### ADR-027 : alias polymorphes
 `Relation::morphMap` (non strict) : `victime`, `cas`. Les modèles des paquets (rôles, journal, notifications) gardent leurs noms de classe.
 
+## 2 quater. Décisions de la session du 2026-12-08 (phase 3 : pairs)
+
+| Réf. | Décision | Effet |
+|---|---|---|
+| D-21 | **Réaffectation = transfert complet, sans validation tierce** (hypothèse Q-10, à confirmer par BESYP) : toutes les victimes dont le pair est référent et tous ses cas (clos compris, supprimés logiquement compris) passent au pair cible, par un administrateur, en une transaction journalisée. | Aucun dossier ne reste chez un pair qui ne voit plus la victime. Cible : pair actif, distinct ; si des dossiers de mineurs sont transférés, la cible doit avoir la formation « mineurs » attestée. Les suivis gardent leur auteur. |
+| D-22 | **Archivage bloqué par les cas non clos ET par les victimes rattachées** (RG-013 cite les deux ; MSG-PAI-01 ne cite que les cas). | Message : « Ce pair est responsable de N cas non clos et référent de M personnes accompagnées : réaffectez-les d'abord. » |
+| D-23 | **La formation « mineurs » est attestée par un administrateur sur la fiche du pair** (PROPOSITION_MINEURS §4 et §7) : action journalisée, réversible. | Colonne `users.formation_mineurs_validee_le` ; sans elle, `Victime::peutConsulterMineurs()` refuse le pair. Le renouvellement annuel proposé n'est pas automatisé. |
+
+### ADR-028 : gestion des comptes (UserPolicy)
+`UserPolicy` n'accepte comme cible qu'un compte **pair** (un administrateur ne gère ni les admins ni les super admins : gouvernance hors phase 3) et jamais soi-même. Les routes et les composants renvoient 404 pour une cible qui n'est pas un pair. `Gate::before` laisse passer le super admin, mais les Actions refusent aussi toute action sur soi-même. Les identifiants exposés sont des ULID ; les propriétés Livewire d'identité sont verrouillées.
+
+### ADR-029 : invitation
+Compte créé `en_attente`, sans mot de passe, rôle `pair`. Jeton de 48 caractères, **seul son SHA-256 est stocké**, valable 72 h, usage unique, renvoi = anciennes invitations invalidées. `/invitation/{jeton}` : message identique pour tout lien invalide ; mot de passe (règles communes), trois engagements de la charte (version et date stockées), e-mail marqué vérifié, compte actif. La 2FA n'est pas une étape de cette page : elle est exigée dès la première connexion si le paramètre `securite.double_facteur_pairs` vaut `obligatoire` (sinon recommandée), les admins y étant toujours soumis.
+
+### ADR-030 : paramètres appliqués sans redéploiement
+`Parametres` devient un singleton qui lit toute la table en une requête, mise en cache 5 min, invalidée à chaque écriture. Appliqués : délais de verrouillage sur inactivité (admin 5 à 60 min, pair 5 à 120 min ; l'expiration suit d'au moins 10 min), échecs avant blocage (3 à 10), 2FA des pairs. Seuil de confidentialité et photos sont enregistrés pour les phases 4 et 7. `ParametresSeeder` n'écrase plus une valeur déjà réglée. Clés alignées sur l'import legacy (`organisation.nom`, `.site`, `.url`, `.email`...).
+
+### ADR-031 : confirmations en `<dialog>`
+Les confirmations (suspension, archivage, réaffectation, 2FA) utilisent la modale `<dialog>` du socle (comme la phase 1) plutôt que SweetAlert2 : focus piégé, Échap, retour du focus. SweetAlert2 reste réservé aux toasts. La réinitialisation de la 2FA redemande le mot de passe de l'administrateur (5 essais par 15 minutes).
 ## 3. Documents mis à jour le 2026-12-07
 `docs/instructions/` alignés sur BASE_DE_DONNEES (ULID, statuts de cas, rôles), suppression du mode sombre, API Livewire 4, politique de session, chat interne, rétention. Voir les bandeaux « Mise à jour 2026-12-07 » en tête de chaque fichier modifié.

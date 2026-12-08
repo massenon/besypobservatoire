@@ -11,6 +11,7 @@ use App\Http\Responses\ReponseDeconnexion;
 use App\Http\Responses\ReponseLienReinitialisationNeutre;
 use App\Models\User;
 use App\Services\Journal\Journal;
+use App\Services\Parametres\Parametres;
 use App\Services\Securite\PolitiqueSession;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -115,7 +116,7 @@ class FortifyServiceProvider extends ServiceProvider
     private function enregistrerEchec(User $user): void
     {
         $echecs = $user->connexions_echouees + 1;
-        $seuil = (int) config('besypo.login.echecs_avant_verrou');
+        $seuil = max(3, $this->app->make(Parametres::class)->entier('securite.tentatives_max', (int) config('besypo.login.echecs_avant_verrou')) ?? 5);
         $paliers = config('besypo.login.paliers_minutes');
         $verrou = null;
 

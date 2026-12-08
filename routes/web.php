@@ -5,7 +5,12 @@ use App\Http\Controllers\SessionController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\VerificationEmailController;
 use App\Livewire\Admin\Demandes\Index as DemandesInscription;
+use App\Livewire\Admin\Pairs\Fiche as FichePair;
+use App\Livewire\Admin\Pairs\Formulaire as FormulairePair;
+use App\Livewire\Admin\Pairs\Index as PairsIndex;
+use App\Livewire\Admin\Parametres\Index as ParametresIndex;
 use App\Livewire\Auth\Inscription;
+use App\Livewire\Auth\Invitation;
 use App\Livewire\Partage\TableauDeBord;
 use Illuminate\Support\Facades\Route;
 
@@ -28,6 +33,9 @@ Route::get('/verification-email/{ulid}/{hash}', [VerificationEmailController::cl
 Route::post('/verification-email/envoyer', [VerificationEmailController::class, 'renvoyer'])->name('verification.send');
 Route::view('/en-attente-approbation', 'auth.attente-approbation')->name('attente-approbation');
 
+// Première connexion d'un pair invité : lien à usage unique (72 h), jeton haché en base
+Route::get('/invitation/{jeton}', Invitation::class)->middleware(['guest', 'throttle:20,1'])->name('invitation.afficher');
+
 // Session : verrouillage, masquage rapide, ping (authentifié, mais accessible quand la session est verrouillée)
 Route::middleware(['auth'])->group(function () {
     Route::get('/verrouillage', [SessionController::class, 'afficher'])->name('session.verrouillage');
@@ -49,6 +57,11 @@ Route::middleware(['auth', 'verified', 'active', '2fa.required'])->group(functio
 
     Route::middleware('role:admin|super_admin')->prefix('admin')->name('admin.')->group(function () {
         Route::view('/tableau-de-bord', 'pages.admin.tableau-de-bord')->name('tableau-de-bord');
+        Route::get('/pairs', PairsIndex::class)->middleware('permission:pairs.voir')->name('pairs.index');
+        Route::get('/pairs/nouveau', FormulairePair::class)->middleware('permission:pairs.creer')->name('pairs.creer');
+        Route::get('/pairs/{pair}/modifier', FormulairePair::class)->middleware('permission:pairs.modifier')->name('pairs.modifier');
+        Route::get('/pairs/{pair}', FichePair::class)->middleware('permission:pairs.consulter')->name('pairs.show');
+        Route::get('/parametres', ParametresIndex::class)->middleware('permission:parametres.voir')->name('parametres.index');
         Route::get('/demandes-inscription', DemandesInscription::class)->middleware('permission:pairs.approuver')->name('demandes.index');
     });
 });

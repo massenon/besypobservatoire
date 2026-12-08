@@ -21,6 +21,15 @@ class ParametresSeeder extends Seeder
             ['securite.double_facteur_pairs', 'securite', 'recommande', 'texte'],
             ['export.seuil_confidentialite', 'export', '5', 'entier'],
             ['export.seuil_confidentialite_mineurs', 'export', '10', 'entier'],
+            ['securite.inactivite_admin_minutes', 'securite', '10', 'entier'],
+            ['securite.inactivite_pair_minutes', 'securite', '15', 'entier'],
+            ['organisation.site', 'organisation', 'BESYP Observatoire', 'texte'],
+            ['organisation.url', 'organisation', null, 'texte'],
+            ['organisation.email', 'organisation', null, 'texte'],
+            ['organisation.telephone', 'organisation', null, 'texte'],
+            ['organisation.adresse', 'organisation', null, 'texte'],
+            ['organisation.ville', 'organisation', 'Cotonou', 'texte'],
+            ['organisation.pays', 'organisation', 'Bénin', 'texte'],
             ['securite.photos_autorisees', 'securite', 'false', 'booleen'],
             // Seuils d'âge PROVISOIRES : à fixer par le juriste (PROPOSITION_MINEURS §8).
             ['victimes.age_majorite', 'victimes', '18', 'entier'],
@@ -28,9 +37,9 @@ class ParametresSeeder extends Seeder
         ];
 
         foreach ($lignes as [$cle, $groupe, $valeur, $type]) {
-            DB::table('parametres')->updateOrInsert(
-                ['cle' => $cle],
-                ['groupe' => $groupe, 'valeur' => $valeur, 'type' => $type, 'chiffre' => false, 'updated_at' => now()],
+            // Ne jamais écraser une valeur déjà réglée par un administrateur (le seeder est rejoué à chaque déploiement).
+            DB::table('parametres')->insertOrIgnore(
+                ['cle' => $cle, 'groupe' => $groupe, 'valeur' => $valeur, 'type' => $type, 'chiffre' => false, 'updated_at' => now()],
             );
         }
     }
