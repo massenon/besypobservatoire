@@ -33,6 +33,7 @@
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>
         <env name="PASSWORD_CHECK_BREACHES" value="false"/>
+        <env name="BESYPO_HASH_KEY" value="cle-de-test-synthetique-0000000000000000000000000000000000000000"/>
         <env name="APP_URL" value="http://localhost"/>
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>

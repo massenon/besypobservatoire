@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Actions\Auth\DemandeDejaTraitee;
+use App\Actions\Auth\ReautoriserDemandeInscription;
 use App\Actions\Auth\TraiterDemandeInscription;
 use App\Livewire\Admin\Demandes\Index;
 use App\Models\DemandeAcces;
@@ -164,4 +165,44 @@ it('signale les demandes en attente dans la navigation et le tableau de bord adm
 
 it('masque le lien de navigation aux pairs', function () {
     $this->actingAs(pair())->get('/tableau-de-bord')->assertOk()->assertDontSee('Demandes d\'inscription');
+});
+
+it('permet à un admin de réautoriser une demande refusée : elle redevient à traiter, le motif reste au journal', function () {
+    $admin = admin();
+    $user = verifiee();
+    $this->actingAs($admin);
+    Livewire::test(Index::class)->call('demander', $user->ulid, 'refuser')->set('motif', 'Profil non vérifiable.')->call('confirmer');
+    expect($user->fresh()->statut->value)->toBe('archive');
+
+    Livewire::test(Index::class)->set('filtre', 'traitees')->assertSee('Réautoriser la demande')
+        ->call('reautoriser', $user->ulid)->assertDispatched('toast');
+
+    $demande = DemandeAcces::where('user_id', $user->id)->first();
+    expect($demande->decision->value)->toBe('en_attente')->and($demande->motif_refus)->toBeNull()->and($demande->decide_par_id)->toBeNull()
+        ->and($user->fresh()->statut->value)->toBe('en_attente');
+    $journal = Activity::where('event', 'inscription.reautorisee')->first();
+    expect($journal)->not->toBeNull()->and($journal->properties['ancien_motif'])->toBe('Profil non vérifiable.');
+
+    // La demande peut de nouveau être approuvée, sans aucun accès entre-temps.
+    Livewire::test(Index::class)->call('demander', $user->ulid, 'approuver')->call('confirmer');
+    expect($user->fresh()->statut->value)->toBe('actif');
+});
+
+it('ne réautorise qu\'une demande refusée, jamais pour un pair ni pour sa propre demande', function () {
+    $admin = admin();
+    $enAttente = verifiee();
+    $action = app(ReautoriserDemandeInscription::class);
+    $demande = DemandeAcces::where('user_id', $enAttente->id)->first();
+
+    expect(fn () => $action->handle($demande, $admin))->toThrow(InvalidArgumentException::class);
+    expect($admin->can('reautoriser', $demande))->toBeFalse(); // pas refusée
+
+    $refusee = verifiee();
+    app(TraiterDemandeInscription::class)->refuser(DemandeAcces::where('user_id', $refusee->id)->first(), $admin, 'Motif valable');
+    $demandeRefusee = DemandeAcces::where('user_id', $refusee->id)->first();
+    expect($admin->can('reautoriser', $demandeRefusee))->toBeTrue();
+
+    $this->actingAs(pair());
+    Livewire::test(Index::class)->assertForbidden();
+    expect(pair()->can('reautoriser', $demandeRefusee))->toBeFalse();
 });

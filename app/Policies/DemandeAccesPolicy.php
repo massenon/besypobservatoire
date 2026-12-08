@@ -22,4 +22,12 @@ final class DemandeAccesPolicy
             && $demande->decision === DecisionDemande::EnAttente
             && $demande->user_id !== $user->id;
     }
+
+    /** Rouvrir une demande refusée : réservé aux administrateurs, jamais pour sa propre demande. */
+    public function reautoriser(User $user, DemandeAcces $demande): bool
+    {
+        return $user->can('pairs.approuver')
+            && $demande->decision === DecisionDemande::Refusee
+            && $demande->user_id !== $user->id;
+    }
 }

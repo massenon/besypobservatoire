@@ -37,6 +37,7 @@ use Spatie\Permission\Traits\HasRoles;
  * @property ?Carbon $email_verified_at
  * @property ?Carbon $two_factor_confirmed_at
  * @property ?Carbon $last_seen_at
+ * @property ?Carbon $formation_mineurs_validee_le
  * @property ?string $two_factor_secret
  *
  * Mass assignment volontairement restreint : statut, rôle, 2FA et verrouillage ne sont JAMAIS assignables en masse.
@@ -63,6 +64,7 @@ class User extends Authenticatable implements MustVerifyEmail
             'verrouille_jusqua' => 'datetime',
             'last_seen_at' => 'datetime',
             'engagement_accepte_le' => 'datetime',
+            'formation_mineurs_validee_le' => 'datetime',
             'password' => 'hashed',
             'adresse' => 'encrypted',
             'statut' => StatutUtilisateur::class,

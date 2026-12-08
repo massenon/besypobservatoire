@@ -126,5 +126,24 @@ Fortify `emailVerification` désactivé : la vérification exige d'être connect
 ### ADR-023 : état du formulaire d'inscription
 Le mot de passe n'est jamais écrit en session ni journalisé ; il vit dans l'état du composant Livewire (jeton signé, vidé après l'envoi) donc doit être ressaisi après un rechargement. Identité et e-mail sont gardés en session. Anti-robot sans service tiers (D-02) : champ piège, délai minimal de 3 s (chronomètre `#[Locked]`), 5 envois/h par IP.
 
+## 2 ter. Décisions de la session du 2026-12-08 (phase 2 : données)
+
+| Réf. | Décision | Effet |
+|---|---|---|
+| D-19 | **Refus d'inscription réversible** : un admin peut réautoriser une demande refusée. | Remplace la clause « la même adresse ne peut pas se réinscrire » de D-15 : l'action `ReautoriserDemandeInscription` remet la demande et le compte en `en_attente` (toujours sans accès), le motif précédent reste au journal, une nouvelle décision est requise. |
+| D-20 | **Rétention illimitée, orientation et identité de genre collectées (chiffrées, facultatives), mineurs selon PROPOSITION_MINEURS, victimes sans accès** : confirmés. | `retention.*` nul au seeder ; deux colonnes chiffrées distinctes ; `tranche_age` calculée, jamais d'orientation ni d'identité de genre pour un mineur ; dossier de mineur ouvert aux admins habilités (`victimes.consulter_mineurs`) et aux pairs formés. |
+
+### ADR-024 : lecture du dump en PHP, sans schéma de transit
+BASE_DE_DONNEES §10.2 prévoyait de restaurer le dump dans un schéma `besypo_legacy_<run>` via le client `mysql`. Retenu : un lecteur de dump en flux (`SourceDumpSql`) qui n'interprète que CREATE TABLE et INSERT. Avantages : aucune donnée réelle non chiffrée écrite dans une base intermédiaire, pas de client `mysql` ni de droit `CREATE DATABASE` (cPanel), testable sans MySQL. Limite : dump `mysqldump` standard attendu ; un schéma déjà chargé reste lisible par `--connexion`.
+
+### ADR-025 : doublons détectés sur la source, pas sur la base
+La détection des e-mails et téléphones en double s'appuie sur la première occurrence dans la source (par identifiant). Le résultat est donc identique en mode anonymisé et ne dépend pas de l'état de la base ; un compte déjà présent en base avec la même adresse reste un doublon en mode non anonymisé (aucune reprise de compte).
+
+### ADR-026 : aucune promotion automatique en admin
+L'option `--admin-emails` de BASE_DE_DONNEES §10.2 n'est pas implémentée (consigne client). Les comptes `pair` legacy deviennent `pair`/`en_attente` sans mot de passe ; tous les autres sont archivés sans rôle.
+
+### ADR-027 : alias polymorphes
+`Relation::morphMap` (non strict) : `victime`, `cas`. Les modèles des paquets (rôles, journal, notifications) gardent leurs noms de classe.
+
 ## 3. Documents mis à jour le 2026-12-07
 `docs/instructions/` alignés sur BASE_DE_DONNEES (ULID, statuts de cas, rôles), suppression du mode sombre, API Livewire 4, politique de session, chat interne, rétention. Voir les bandeaux « Mise à jour 2026-12-07 » en tête de chaque fichier modifié.

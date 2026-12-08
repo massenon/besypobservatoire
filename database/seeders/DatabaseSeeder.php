@@ -13,6 +13,8 @@ class DatabaseSeeder extends Seeder
         $this->call([
             RolesAndPermissionsSeeder::class,
             ParametresSeeder::class,
+            ReferentielsSeeder::class,
+            TexteConsentementSeeder::class,
         ]);
 
         // Comptes de démonstration : uniquement en local, jamais ailleurs.

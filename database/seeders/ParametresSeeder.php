@@ -20,6 +20,11 @@ class ParametresSeeder extends Seeder
             ['securite.tentatives_max', 'securite', '5', 'entier'],
             ['securite.double_facteur_pairs', 'securite', 'recommande', 'texte'],
             ['export.seuil_confidentialite', 'export', '5', 'entier'],
+            ['export.seuil_confidentialite_mineurs', 'export', '10', 'entier'],
+            ['securite.photos_autorisees', 'securite', 'false', 'booleen'],
+            // Seuils d'âge PROVISOIRES : à fixer par le juriste (PROPOSITION_MINEURS §8).
+            ['victimes.age_majorite', 'victimes', '18', 'entier'],
+            ['victimes.age_jeune_enfant', 'victimes', '15', 'entier'],
         ];
 
         foreach ($lignes as [$cle, $groupe, $valeur, $type]) {

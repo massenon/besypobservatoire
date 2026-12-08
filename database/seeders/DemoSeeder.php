@@ -6,7 +6,13 @@ namespace Database\Seeders;
 
 use App\Domain\Enums\RoleUtilisateur;
 use App\Domain\Enums\StatutUtilisateur;
+use App\Models\Cas;
+use App\Models\CategorieCas;
+use App\Models\Consentement;
+use App\Models\TexteConsentement;
+use App\Models\TypeViolence;
 use App\Models\User;
+use App\Models\Victime;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
 use RuntimeException;
@@ -50,7 +56,32 @@ class DemoSeeder extends Seeder
             $lignes[] = [$email, $role->value, $motDePasse];
         }
 
+        $this->semerDossiersSynthetiques();
+
         $this->command?->warn('Comptes de démonstration (mots de passe affichés une seule fois) :');
         $this->command?->table(['E-mail', 'Rôle', 'Mot de passe'], $lignes);
+    }
+
+    /** 30 victimes et 60 cas entièrement fictifs (factories, domaines .invalid), rattachés aux pairs de démonstration. */
+    private function semerDossiersSynthetiques(): void
+    {
+        if (Victime::query()->exists()) {
+            return;
+        }
+        $this->call([ReferentielsSeeder::class, TexteConsentementSeeder::class, ParametresSeeder::class]);
+
+        $pairs = User::role(RoleUtilisateur::Pair->value)->where('email', 'like', '%@besypo.invalid')->get();
+        $categories = CategorieCas::all();
+        $types = TypeViolence::all();
+        $texte = TexteConsentement::query()->where('type', 'standard')->firstOrFail();
+
+        foreach (range(1, 30) as $i) {
+            $victime = Victime::factory()->pourPair($pairs->random())->create();
+            Consentement::factory()->create(['victime_id' => $victime->id, 'texte_id' => $texte->id]);
+            Cas::factory()->count(2)->pourVictime($victime)->create([
+                'categorie_id' => $categories->random()->id,
+                'type_violence_id' => $types->random()->id,
+            ]);
+        }
     }
 }

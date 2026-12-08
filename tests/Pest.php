@@ -94,3 +94,18 @@ function demandeEnAttente(array $attributs = []): User
 
     return $user->fresh();
 }
+
+/** Dossier temporaire jetable (dumps fictifs, rapports), supprimé en fin de processus. */
+function dossierTemporaire(): string
+{
+    $dossier = sys_get_temp_dir().DIRECTORY_SEPARATOR.'besypo-test-'.bin2hex(random_bytes(6));
+    mkdir($dossier);
+    register_shutdown_function(function () use ($dossier): void {
+        foreach (glob($dossier.'/*') ?: [] as $f) {
+            @unlink($f);
+        }
+        @rmdir($dossier);
+    });
+
+    return $dossier;
+}

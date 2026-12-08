@@ -335,6 +335,13 @@ Pivot `cas_types_service` : `cas_id` FK CASCADE, `type_service_id` FK RESTRICT, 
 ### 4.13 Tables des paquets
 `roles`, `permissions` (guard `web`), pivots spatie ; `activity_log` (spatie + colonnes ajoutées `ip` varchar(45), `route` varchar(120)) ; `notifications` (`data` ne contient jamais de donnée de victime) ; `sessions` (driver base, `user_id` indexé) ; `password_reset_tokens` (jeton haché, 60 min) ; `jobs`, `failed_jobs`, `cache`.
 
+### 4.14 Écarts de la phase 2 par rapport au dictionnaire ci-dessus
+- `victimes` : `orientation_identite` est scindée en `orientation_sexuelle` et `identite_genre` (chiffrées, jamais conservées pour un mineur) ; ajout de `tranche_age` (moins_15, 15_17, 18_plus, non_precise), `representant_legal` et `contexte_protection` (JSON chiffré, mineurs).
+- `consentements` : ajout de `donnees_sensibles_autorise` (consentement distinct pour l'orientation et l'identité de genre). `textes_consentement` : ajout de `type` (standard, mineur, legacy) ; un texte publié est immuable.
+- `users` : ajout de `formation_mineurs_validee_le`. `import_mappings` : ajout de `modele_cree` (faux = ligne fusionnée) ; les objets dérivés (compte « Non affecté », conversations, texte legacy) y figurent sous `table_legacy` préfixé par `~`.
+- `suivis_cas` et `messages` : en ajout seul (garde au niveau du modèle, valable aussi pour un super administrateur). Contraintes CHECK : MySQL uniquement.
+- Seuils d'âge : paramètres `victimes.age_majorite` (18) et `victimes.age_jeune_enfant` (15), valeurs PROVISOIRES à fixer par le juriste.
+
 ## 5. Chiffrement et empreintes
 
 | Champ | Table | Protection | Recherche |

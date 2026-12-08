@@ -5,8 +5,15 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Listeners\JournaliserEvenementsSecurite;
+use App\Models\Cas;
+use App\Models\CategorieCas;
+use App\Models\TypeService;
+use App\Models\TypeViolence;
 use App\Models\User;
+use App\Models\Victime;
+use App\Policies\ReferentielPolicy;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\URL;
@@ -25,6 +32,9 @@ class AppServiceProvider extends ServiceProvider
         // N+1 = exception en dev et en test (PERFORMANCE_LOAD_FAST R-P15).
         Model::preventLazyLoading(! $this->app->isProduction());
 
+        // Alias stables pour les relations polymorphes (pièces jointes) ; non strict : les paquets gardent leurs classes.
+        Relation::morphMap(['victime' => Victime::class, 'cas' => Cas::class]);
+
         if ($this->app->isProduction()) {
             URL::forceHttps();
         }
@@ -38,6 +48,10 @@ class AppServiceProvider extends ServiceProvider
 
         // Le super administrateur passe toutes les autorisations (matrice : il possède de toute façon toutes les permissions).
         Gate::before(fn (?User $user) => $user?->hasRole('super_admin') ? true : null);
+
+        foreach ([CategorieCas::class, TypeViolence::class, TypeService::class] as $referentiel) {
+            Gate::policy($referentiel, ReferentielPolicy::class);
+        }
 
         Event::subscribe(JournaliserEvenementsSecurite::class);
     }

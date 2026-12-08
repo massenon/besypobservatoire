@@ -45,6 +45,7 @@ class RolesAndPermissionsSeeder extends Seeder
         'victimes.exporter' => [self::S, self::A],
         'victimes.exporter_donnees_sensibles' => [self::S], // jamais exporté par défaut
         'victimes.restaurer' => [self::S, self::A],
+        'victimes.consulter_mineurs' => [self::S, self::A], // pair : formation validée (drapeau sur le compte)
 
         'cas.voir' => [self::S, self::A, self::P],
         'cas.consulter' => [self::S, self::A, self::P],
@@ -76,6 +77,11 @@ class RolesAndPermissionsSeeder extends Seeder
         'chat.voir' => [self::S, self::A, self::P],
         'chat.consulter' => [self::S, self::A, self::P],
         'chat.creer' => [self::S, self::A, self::P],
+
+        'chat.archives_consulter' => [self::S, self::A], // historique importé : lecture seule, admins uniquement
+
+        'droits.gerer' => [self::S, self::A],
+        'import.consulter' => [self::S],
 
         'notifications.voir' => [self::S, self::A, self::P],
         'notifications.marquer_lu' => [self::S, self::A, self::P],

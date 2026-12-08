@@ -9,6 +9,15 @@ declare(strict_types=1);
 return [
     'contact_email' => env('CONTACT_EMAIL'),
 
+    // Clé des empreintes HMAC (recherche exacte sur champs chiffrés). Distincte d'APP_KEY ; aucune valeur de repli.
+    'hash_key' => env('BESYPO_HASH_KEY'),
+
+    // Seuils d'âge PROVISOIRES (paramètres `victimes.age_*` en base) : à fixer par le juriste (PROPOSITION_MINEURS §8).
+    'victimes' => [
+        'age_majorite' => 18,
+        'age_jeune_enfant' => 15,
+    ],
+
     'session' => [
         // Verrouillage sur inactivité, expiration sur inactivité, durée absolue, durée du cookie « se souvenir de moi » (minutes).
         'admin' => [

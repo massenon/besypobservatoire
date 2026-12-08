@@ -6,6 +6,7 @@ namespace App\Livewire\Admin\Demandes;
 
 use App\Actions\Auth\AdresseNonVerifiee;
 use App\Actions\Auth\DemandeDejaTraitee;
+use App\Actions\Auth\ReautoriserDemandeInscription;
 use App\Actions\Auth\TraiterDemandeInscription;
 use App\Domain\Enums\DecisionDemande;
 use App\Models\DemandeAcces;
@@ -64,6 +65,17 @@ class Index extends Component
         $this->motif = '';
         $this->action = $action;
         $this->cible = $ulid;
+    }
+
+    public function reautoriser(string $ulid, ReautoriserDemandeInscription $reautoriser): void
+    {
+        $demande = $this->trouver($ulid);
+        $this->authorize('reautoriser', $demande);
+        $admin = auth()->user();
+        abort_if($admin === null, 401);
+
+        $reautoriser->handle($demande, $admin);
+        $this->dispatch('toast', type: 'success', message: "La demande de {$demande->user->nomComplet()} est rouverte : elle est de nouveau à traiter.");
     }
 
     public function annuler(): void

@@ -66,6 +66,11 @@
                             <p class="bp-hint demande-aide" id="aide-{{ $u->ulid }}">Approbation possible une fois l'adresse e-mail confirmée.</p>
                         @endif
                     @endcan
+                    @can('reautoriser', $demande)
+                        <div class="row-actions">
+                            <button type="button" class="bp-btn bp-btn-secondary bp-btn-sm" wire:click="reautoriser('{{ $u->ulid }}')" wire:loading.attr="disabled">Réautoriser la demande</button>
+                        </div>
+                    @endcan
                 </li>
             @endforeach
         </ul>
@@ -82,7 +87,7 @@
     @if ($cibleDemande)
         @php($nomCible = $cibleDemande->user->nomComplet())
         @if ($action === 'refuser')
-            <x-ui.modal id="dlg-decision" :titre="'Refuser la demande de '.$nomCible" decrit="Le motif est communiqué à la personne par e-mail. Elle ne pourra pas se réinscrire avec cette adresse.">
+            <x-ui.modal id="dlg-decision" :titre="'Refuser la demande de '.$nomCible" decrit="Le motif est communiqué à la personne par e-mail. Vous pourrez la réautoriser plus tard depuis la liste des demandes traitées.">
                 <form wire:submit="confirmer" novalidate>
                     <div class="bp-field">
                         <label class="bp-label" for="f-motif">Motif du refus <span class="bp-req">(obligatoire)</span></label>
