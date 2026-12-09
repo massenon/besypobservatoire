@@ -7,23 +7,31 @@ namespace App\Domain\Rules;
 use App\Domain\Enums\StatutCas;
 
 /**
- * Machine d'états d'un cas (RG-022), isolée de tout accès aux données :
- * ouvert -> en_cours -> transmis ; ouvert|en_cours|transmis -> clos ; clos -> en_cours (réouverture, administrateur, motif).
+ * Machine d'états d'un cas (RG-022, D-44), isolée de tout accès aux données.
+ * - ouvert -> en_cours | en_attente | oriente | (statuts finaux) ; en_cours -> transmis | en_attente | oriente | (statuts finaux) ;
+ * - en_attente et oriente (intermédiaires) reviennent à en_cours et peuvent aller vers un statut final ; transmis -> statuts finaux ;
+ * - un statut FINAL (voir `StatutCas::finalite()`) ne permet que la réouverture vers en_cours (administrateur, motif).
  */
 final class TransitionsStatutCas
 {
-    /** @var array<string, list<StatutCas>> */
-    private const AUTORISEES = [
-        'ouvert' => [StatutCas::EnCours, StatutCas::Clos],
-        'en_cours' => [StatutCas::Transmis, StatutCas::Clos],
-        'transmis' => [StatutCas::Clos],
-        'clos' => [StatutCas::EnCours],
-    ];
-
     /** @return list<StatutCas> */
     public static function depuis(StatutCas $statut): array
     {
-        return self::AUTORISEES[$statut->value];
+        $finaux = StatutCas::finaux();
+
+        if ($statut->estFinal()) {
+            return [StatutCas::EnCours];
+        }
+
+        $intermediaires = match ($statut) {
+            StatutCas::Ouvert => [StatutCas::EnCours, StatutCas::EnAttente, StatutCas::Oriente],
+            StatutCas::EnCours => [StatutCas::Transmis, StatutCas::EnAttente, StatutCas::Oriente],
+            StatutCas::EnAttente => [StatutCas::EnCours, StatutCas::Oriente],
+            StatutCas::Oriente => [StatutCas::EnCours, StatutCas::EnAttente],
+            default => [],
+        };
+
+        return [...$intermediaires, ...$finaux];
     }
 
     public static function permise(StatutCas $de, StatutCas $vers): bool
@@ -31,15 +39,15 @@ final class TransitionsStatutCas
         return in_array($vers, self::depuis($de), true);
     }
 
-    /** Réouvrir = quitter l'état clos. */
+    /** Réouvrir = quitter un statut final pour un statut non final. */
     public static function estReouverture(StatutCas $de, StatutCas $vers): bool
     {
-        return $de === StatutCas::Clos && $vers !== StatutCas::Clos;
+        return $de->estFinal() && ! $vers->estFinal();
     }
 
-    /** Le motif est obligatoire pour clore et pour rouvrir. */
+    /** Le motif est obligatoire pour entrer dans un statut final et pour rouvrir. */
     public static function motifObligatoire(StatutCas $de, StatutCas $vers): bool
     {
-        return $vers === StatutCas::Clos || self::estReouverture($de, $vers);
+        return $vers->estFinal() || self::estReouverture($de, $vers);
     }
 }

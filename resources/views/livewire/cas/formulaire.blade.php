@@ -31,20 +31,20 @@
                 <div class="bp-field">
                     <label class="bp-label" for="cas-rech-victime">Rechercher une personne</label>
                     <input class="bp-input" id="cas-rech-victime" type="search" wire:model.live.debounce.300ms="rechercheVictime" placeholder="Code, ville ou « Prénom Nom » complet" autocomplete="off" maxlength="100" aria-describedby="cas-rech-victime-aide">
-                    <p class="bp-hint" id="cas-rech-victime-aide">Seules vos personnes avec un consentement actif sont proposées.</p>
+                    <p class="bp-hint" id="cas-rech-victime-aide">Les personnes sans consentement actif sont signalées : un cas ne peut leur être ajouté qu'avec une justification.</p>
                 </div>
                 <fieldset class="bp-fieldset">
                     <legend class="bp-label">Personne concernée <span class="bp-req">(obligatoire)</span></legend>
                     @if ($selection)
                         <label class="bp-check" wire:key="v-{{ $selection->ulid }}">
                             <input type="radio" name="victimeUlid" value="{{ $selection->ulid }}" wire:model.live="victimeUlid">
-                            <span><strong>{{ $selection->code }}</strong> · {{ $selection->estMineur() ? $selection->initiales().' (mineur(e))' : $selection->nomComplet() }}@if ($selection->ville), {{ $selection->ville }}@endif</span>
+                            <span><strong>{{ $selection->code }}</strong> · {{ $selection->estMineur() ? $selection->initiales().' (mineur(e))' : $selection->nomComplet() }}@if ($selection->ville), {{ $selection->ville }}@endif @unless ($selection->consentement_actif) <span class="bp-badge bp-badge-cas-sans-consentement"><span aria-hidden="true">◇</span>Sans consentement actif</span> @endunless</span>
                         </label>
                     @endif
                     @forelse ($resultats as $r)
                         <label class="bp-check" wire:key="v-{{ $r->ulid }}">
                             <input type="radio" name="victimeUlid" value="{{ $r->ulid }}" wire:model.live="victimeUlid">
-                            <span><strong>{{ $r->code }}</strong> · {{ $r->estMineur() ? $r->initiales().' (mineur(e))' : $r->nomComplet() }}@if ($r->ville), {{ $r->ville }}@endif</span>
+                            <span><strong>{{ $r->code }}</strong> · {{ $r->estMineur() ? $r->initiales().' (mineur(e))' : $r->nomComplet() }}@if ($r->ville), {{ $r->ville }}@endif @unless ($r->consentement_actif) <span class="bp-badge bp-badge-cas-sans-consentement"><span aria-hidden="true">◇</span>Sans consentement actif</span> @endunless</span>
                         </label>
                     @empty
                         @unless ($selection)
@@ -53,6 +53,25 @@
                     @endforelse
                     @error('victimeUlid') <p class="bp-error">{{ $message }}</p> @enderror
                 </fieldset>
+                @if ($sansConsentement)
+                    <fieldset class="bp-fieldset">
+                        <legend class="bp-label">Justification : pas de consentement actif <span class="bp-req">(obligatoire)</span></legend>
+                        <p class="bp-hint">Recueillez de préférence le consentement sur la fiche de la personne. En cas d'urgence ou de danger, vous pouvez déclarer le cas avec une justification : elle est conservée, signalée aux administrateurs et journalisée. N'indiquez aucun nom ni détail personnel.</p>
+                        <div class="bp-field">
+                            <label class="bp-label" for="f-derog-motif">Motif</label>
+                            <select class="bp-input" id="f-derog-motif" wire:model="derogMotif" @error('derogMotif') aria-invalid="true" aria-describedby="f-derog-motif-err" @enderror>
+                                <option value="">Choisir un motif</option>
+                                @foreach ($motifsSansConsentement as $m) <option value="{{ $m->id }}">{{ $m->libelle }}</option> @endforeach
+                            </select>
+                            @error('derogMotif') <p class="bp-error" id="f-derog-motif-err">{{ $message }}</p> @enderror
+                        </div>
+                        <div class="bp-field">
+                            <label class="bp-label" for="f-derog-com">Commentaire (au moins {{ \App\Actions\Cas\JustifierSansConsentement::COMMENTAIRE_MIN }} caractères)</label>
+                            <textarea class="bp-input" id="f-derog-com" rows="3" wire:model="derogCommentaire" maxlength="{{ \App\Actions\Cas\JustifierSansConsentement::COMMENTAIRE_MAX }}" @error('derogCommentaire') aria-invalid="true" aria-describedby="f-derog-com-err" @enderror></textarea>
+                            @error('derogCommentaire') <p class="bp-error" id="f-derog-com-err">{{ $message }}</p> @enderror
+                        </div>
+                    </fieldset>
+                @endif
             @else
                 <p class="bp-hint">Le consentement de la personne est obligatoire. Les autres informations (adresse, e-mail, pièces) se complètent ensuite sur sa fiche.</p>
                 <div class="grid-2">
@@ -201,6 +220,9 @@
                 <div><dt>Priorité</dt><dd>{{ \App\Domain\Enums\PrioriteCas::tryFrom($form->priorite)?->libelle() }}@if ($form->dangerImminent) · <strong>Danger imminent</strong>@endif</dd></div>
                 <div><dt>Récit</dt><dd>{{ mb_strlen($form->recit) }} caractères</dd></div>
             </dl>
+            @if ($sansConsentement)
+                <div class="bp-alert bp-alert-warning" role="status">Ce cas sera enregistré sans consentement actif, avec votre justification. Les administrateurs en seront informés.</div>
+            @endif
             @if ($mode === 'nouvelle')
                 <p class="bp-hint">Le consentement de la personne est enregistré avec sa fiche, dans la même opération que le cas : si l'un échoue, rien n'est créé.</p>
             @endif

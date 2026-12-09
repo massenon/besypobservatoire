@@ -246,7 +246,7 @@ class Index extends Component
         $requete = User::query()->pairs()->with('roles')
             ->withCount([
                 'victimesReferent as victimes_count',
-                'casResponsable as cas_ouverts_count' => fn ($q) => $q->where('statut', '!=', StatutCas::Clos->value),
+                'casResponsable as cas_ouverts_count' => fn ($q) => $q->whereIn('statut', StatutCas::valeursNonFinales()),
             ])
             ->where('statut', $this->onglet);
 

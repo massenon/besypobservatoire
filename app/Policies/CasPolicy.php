@@ -47,7 +47,7 @@ final class CasPolicy
 
     public function attribuer(User $user, Cas $cas): bool
     {
-        return $user->can('cas.attribuer');
+        return $user->estAdmin() && $user->can('cas.attribuer') && ! $cas->trashed() && $this->dansLePerimetre($user, $cas);
     }
 
     public function changerStatut(User $user, Cas $cas): bool

@@ -8,6 +8,7 @@ use App\Listeners\AppliquerExpediteur;
 use App\Listeners\JournaliserEvenementsSecurite;
 use App\Models\Cas;
 use App\Models\CategorieCas;
+use App\Models\MotifSansConsentement;
 use App\Models\TypeService;
 use App\Models\TypeViolence;
 use App\Models\User;
@@ -52,7 +53,7 @@ class AppServiceProvider extends ServiceProvider
         // Le super administrateur passe toutes les autorisations (matrice : il possède de toute façon toutes les permissions).
         Gate::before(fn (?User $user) => $user?->hasRole('super_admin') ? true : null);
 
-        foreach ([CategorieCas::class, TypeViolence::class, TypeService::class] as $referentiel) {
+        foreach ([CategorieCas::class, TypeViolence::class, TypeService::class, MotifSansConsentement::class] as $referentiel) {
             Gate::policy($referentiel, ReferentielPolicy::class);
         }
 

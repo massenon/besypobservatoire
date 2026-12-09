@@ -20,5 +20,5 @@ echo json_encode([
     'notif' => DB::table('notifications')->pluck('id')->all(),
     'seq' => DB::table('sequences_numeros')->get()->map(fn ($l) => (array) $l)->all(),
     'sessions' => DB::table('sessions')->pluck('id')->all(),
-    'counts' => collect(['users', 'victimes', 'cas', 'suivis_cas', 'pieces_jointes', 'consentements', 'textes_consentement', 'categories_cas', 'types_violence', 'types_service'])->mapWithKeys(fn ($t) => [$t => DB::table($t)->count()])->all(),
+    'counts' => collect(['users', 'victimes', 'cas', 'suivis_cas', 'pieces_jointes', 'consentements', 'textes_consentement', 'categories_cas', 'types_violence', 'types_service', 'motifs_sans_consentement', 'attributions_cas', 'derogations_consentement'])->mapWithKeys(fn ($t) => [$t => DB::table($t)->count()])->all(),
 ]);

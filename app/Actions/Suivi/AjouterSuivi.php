@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Suivi;
 
 use App\Actions\Cas\ChangerStatutCas;
+use App\Actions\Cas\JustifierSansConsentement;
 use App\Domain\Enums\StatutCas;
 use App\Domain\Exceptions\ActionCasRefusee;
 use App\Models\Cas;
@@ -27,10 +28,10 @@ final class AjouterSuivi
 
     public const QUALIFICATION_MAX = 255;
 
-    public function __construct(private readonly ChangerStatutCas $statuts) {}
+    public function __construct(private readonly ChangerStatutCas $statuts, private readonly JustifierSansConsentement $derogations) {}
 
     /**
-     * @param  array{date_suivi?: ?string, qualification?: ?string, action?: ?string, suivi?: ?string, statut?: ?StatutCas}  $donnees
+     * @param  array{date_suivi?: ?string, qualification?: ?string, action?: ?string, suivi?: ?string, statut?: ?StatutCas, derogation?: ?array<string, mixed>}  $donnees
      */
     public function handle(Cas $cas, array $donnees, User $acteur, ?SuiviCas $rectifie = null): SuiviCas
     {
@@ -50,12 +51,10 @@ final class AjouterSuivi
 
         return DB::transaction(function () use ($cas, $donnees, $acteur, $rectifie, $action, $suivi, $qualification): SuiviCas {
             $courant = $this->statuts->verrouiller($cas);
-            if ($courant->statut === StatutCas::Clos) {
+            if ($courant->statut->estFinal()) {
                 throw ActionCasRefusee::cloture();
             }
-            if (! $courant->victime->consentement_actif) {
-                throw ActionCasRefusee::sansConsentement();
-            }
+            $justification = $courant->victime->consentement_actif ? null : $this->derogations->controler($donnees['derogation'] ?? null);
             $date = $this->date($donnees['date_suivi'] ?? null, $courant);
 
             $rectifieId = null;
@@ -83,7 +82,11 @@ final class AjouterSuivi
                 'auteur_id' => $acteur->id,
                 'statut_apres' => $statut,
                 'rectifie_suivi_id' => $rectifieId,
+                'sans_consentement' => $justification !== null,
             ])->save();
+            if ($justification !== null) {
+                $this->derogations->enregistrer($courant, $ligne, $justification, $acteur);
+            }
 
             Journal::gestion('cas', $rectifieId !== null ? 'cas.suivi_rectifie' : 'cas.suivi_ajoute', $acteur, $courant, [
                 'suivi' => $ligne->ulid,

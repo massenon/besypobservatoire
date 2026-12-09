@@ -28,17 +28,18 @@ final class DeclarerCas
 {
     public const RECIT_MAX = 5000;
 
-    public function __construct(private readonly EnregistrerVictime $victimes) {}
+    public function __construct(private readonly EnregistrerVictime $victimes, private readonly JustifierSansConsentement $derogations) {}
 
     /**
      * @param  array<string, mixed>  $donnees  date_faits, heure_faits, lieu, categorie_id, type_violence_id, recit, priorite, danger_imminent, mesures_protection
      * @param  list<int>  $services  identifiants de types de service
+     * @param  array<string, mixed>|null  $derogation  motif_id et commentaire : obligatoire si la personne n'a pas de consentement actif (D-33 amendé)
      */
-    public function handle(Victime $victime, array $donnees, array $services, User $acteur): Cas
+    public function handle(Victime $victime, array $donnees, array $services, User $acteur, ?array $derogation = null): Cas
     {
         Gate::forUser($acteur)->authorize('create', Cas::class);
 
-        return DB::transaction(fn (): Cas => $this->creer($victime, $donnees, $services, $acteur));
+        return DB::transaction(fn (): Cas => $this->creer($victime, $donnees, $services, $acteur, $derogation));
     }
 
     /**
@@ -64,8 +65,9 @@ final class DeclarerCas
     /**
      * @param  array<string, mixed>  $donnees
      * @param  list<int>  $services
+     * @param  array<string, mixed>|null  $derogation
      */
-    private function creer(Victime $victime, array $donnees, array $services, User $acteur): Cas
+    private function creer(Victime $victime, array $donnees, array $services, User $acteur, ?array $derogation = null): Cas
     {
         $this->controler($donnees, $services);
 
@@ -76,9 +78,7 @@ final class DeclarerCas
         if ($courante->trashed()) {
             throw ActionCasRefusee::victimeSupprimee();
         }
-        if (! $courante->consentement_actif) {
-            throw ActionCasRefusee::sansConsentement();
-        }
+        $justification = $courante->consentement_actif ? null : $this->derogations->controler($derogation);
         $responsable = User::query()->find($courante->pair_referent_id);
         if ($responsable === null || $responsable->statut->value !== 'actif') {
             throw ActionCasRefusee::referentInactif();
@@ -92,9 +92,13 @@ final class DeclarerCas
             'categorie_id' => (int) $donnees['categorie_id'],
             'type_violence_id' => (int) $donnees['type_violence_id'],
             'statut' => StatutCas::Ouvert,
+            'sans_consentement' => $justification !== null,
             'derniere_activite_le' => now(),
         ]);
         $cas->save();
+        if ($justification !== null) {
+            $this->derogations->enregistrer($cas, null, $justification, $acteur);
+        }
         $cas->typesService()->sync(array_values(array_unique(array_map('intval', $services))));
 
         Journal::gestion('cas', 'cas.declare', $acteur, $cas, [
@@ -104,6 +108,7 @@ final class DeclarerCas
             'services' => count($services),
             'danger_imminent' => $cas->danger_imminent,
             'mineur' => $courante->estMineur(),
+            'sans_consentement' => $justification !== null,
         ]);
 
         return $cas;

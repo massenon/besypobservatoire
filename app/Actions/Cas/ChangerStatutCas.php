@@ -62,7 +62,7 @@ final class ChangerStatutCas
                 throw ActionCasRefusee::reouvertureReservee();
             }
             Gate::forUser($acteur)->authorize('rouvrir', $courant);
-        } elseif ($vers === StatutCas::Clos) {
+        } elseif ($vers->estFinal()) {
             Gate::forUser($acteur)->authorize('clore', $courant);
         } else {
             Gate::forUser($acteur)->authorize('changerStatut', $courant);
@@ -70,13 +70,15 @@ final class ChangerStatutCas
         if (TransitionsStatutCas::motifObligatoire($de, $vers) && ($motif === null || trim($motif) === '')) {
             throw ActionCasRefusee::motifObligatoire();
         }
-        if ($vers === StatutCas::Clos && $courant->victime->tranche_age === TrancheAge::NonPrecise) {
+        // D-34 amendé : à l'entrée dans un statut final, l'âge « non précisé » n'est toléré que pour un administrateur (motif obligatoire ci-dessus).
+        $ageNonPrecise = $vers->estFinal() && $courant->victime->tranche_age === TrancheAge::NonPrecise;
+        if ($ageNonPrecise && ! $acteur->estAdmin()) {
             throw ActionCasRefusee::ageAVerifier();
         }
 
         $courant->forceFill([
             'statut' => $vers,
-            'clos_le' => $vers === StatutCas::Clos ? now() : null,
+            'clos_le' => $vers->estFinal() ? now() : null,
             'derniere_activite_le' => now(),
         ])->save();
 
@@ -84,6 +86,7 @@ final class ChangerStatutCas
             'de' => $de->value,
             'vers' => $vers->value,
             'reouverture' => TransitionsStatutCas::estReouverture($de, $vers),
+            'age_non_precise' => $ageNonPrecise,
         ]);
     }
 

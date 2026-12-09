@@ -28,6 +28,7 @@ use LogicException;
  * @property ?StatutCas $statut_apres
  * @property ?int $rectifie_suivi_id
  * @property bool $masque
+ * @property bool $sans_consentement
  * @property ?int $legacy_id
  * @property-read Cas $cas
  * @property-read ?User $auteur
@@ -59,6 +60,7 @@ class SuiviCas extends Model
             'date_suivi' => 'datetime',
             'statut_apres' => StatutCas::class,
             'masque' => 'boolean',
+            'sans_consentement' => 'boolean',
         ];
     }
 

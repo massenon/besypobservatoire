@@ -189,7 +189,7 @@ Implémentées en **enums PHP** (`app/Domain/Enums`) et colonnes `ENUM`/`VARCHAR
 | `RoleUtilisateur` (spatie) | `super_admin`, `admin`, `pair` | `guest` supprimé (Q-03) ; pas de rôle victime ni modérateur |
 | `Genre` | `masculin`, `feminin`, `autre`, `non_precise` | Legacy : `Masculin`, `Feminin` |
 | `SituationMatrimoniale` | `celibataire`, `marie`, `divorce`, `veuf`, `union_libre`, `non_precise` | Valeurs legacy libres : à confirmer par le dump |
-| `StatutCas` | `ouvert`, `en_cours`, `transmis`, `clos` | RG-022, Q-11 |
+| `StatutCas` | `ouvert`, `en_attente`, `en_cours`, `transmis`, `oriente`, `perdu_de_vue`, `abandonne`, `clos` | RG-022, Q-11 (liste validée par l'utilisateur, à confirmer par l'observatoire). Finalité : `StatutCas::finalite()` ; **finaux** = `perdu_de_vue`, `abandonne`, `clos` ; intermédiaires = les autres (D-44) |
 | `MoyenRecueil` | `oral`, `ecrit`, `autre` | RG-015 |
 | `TypeConversation` | `interne`, `cas`, `archive_victime` | RG-030, Q-08 ; chat **interne au personnel** (admins et pairs), jamais avec la victime ; `archive_victime` = import de l'historique uniquement |
 | `TypeDroit` | `acces`, `rectification`, `effacement`, `opposition` | RG-042 |
@@ -291,27 +291,33 @@ Pas de suppression physique si utilisé (RG-010) ; pas de SoftDeletes (désactiv
 | pair_responsable_id | bigint | FK→users RESTRICT NN, IDX | |
 | categorie_id | bigint | FK→categories_cas RESTRICT NN | |
 | type_violence_id | bigint | FK→types_violence RESTRICT NN | |
-| statut | enum `StatutCas` | NN défaut `ouvert`, IDX | RG-022 |
+| statut | enum `StatutCas` | NN défaut `ouvert`, IDX, CHECK MySQL `cas_statut_valide` | RG-022, D-44 |
 | priorite | enum(`normale`,`haute`,`urgente`) | NN défaut `normale` | Could |
 | date_faits | date | NN, IDX | `cas.date_cas` |
 | heure_faits | time | null | `cas.time_cas` |
 | lieu | varchar(150) | null | |
 | recit | longtext | NN [C] | `cas.message_cas` |
 | danger_imminent | boolean | NN défaut 0, IDX | Phase 5 : indicateur de sécurité immédiate |
+| sans_consentement | boolean | NN défaut 0, IDX | Phase 5 bis (D-46) : au moins une dérogation au consentement a été enregistrée |
 | mesures_protection | text | null [C] | Phase 5 : mesures de protection mises en place |
 | signalement | text | null [C] | Phase 5 : trace JSON (date, autorité, référence, auteur), admin seulement |
 | ouvert_le | timestamp | NN | |
-| clos_le | timestamp | null, IDX | |
+| clos_le | timestamp | null, IDX | Date d'entrée dans un statut final (clos, perdu de vue, abandonné) ; remise à null à la réouverture |
 | derniere_activite_le | timestamp | null, IDX | Relances |
 | motif_suppression | varchar(255) | null | |
 | legacy_id | bigint unsigned | null, UK | `cas.id_cas` |
 | deleted_at | timestamp | SD | |
 
-CHECK : `clos_le IS NULL OR statut = 'clos'`. La règle « date des faits ≤ aujourd'hui » est en validation.
+CHECK MySQL : `statut IN (huit valeurs)` (`cas_statut_valide`) ; l'ancien CHECK `clos_le IS NULL OR statut = 'clos'` est retiré (ADR-039 : la finalité est un paramètre du code). La règle « date des faits ≤ aujourd'hui » est en validation.
 Pivot `cas_types_service` : `cas_id` FK CASCADE, `type_service_id` FK RESTRICT, PK composite.
 
 ### 4.7 `suivis_cas`, append-only
-`id`, `ulid` UK, `cas_id` FK→cas CASCADE IDX, `auteur_id` FK→users SET NULL (null pour historique importé), `date_suivi` timestamp NN, `qualification` varchar(255), `action` text [C], `suivi` text [C], `statut_apres` enum StatutCas null, `rectifie_suivi_id` FK→suivis_cas SET NULL, `masque` boolean défaut 0, `motif_masquage` varchar(255), `legacy_id` UK (`suivicas.id_suivicas`). CHECK : `action IS NOT NULL OR suivi IS NOT NULL`. Index `(cas_id, date_suivi)`.
+`id`, `ulid` UK, `cas_id` FK→cas CASCADE IDX, `auteur_id` FK→users SET NULL (null pour historique importé), `date_suivi` timestamp NN, `qualification` varchar(255), `action` text [C], `suivi` text [C], `statut_apres` enum StatutCas null (CHECK `suivis_cas_statut_valide`), `rectifie_suivi_id` FK→suivis_cas SET NULL, `masque` boolean défaut 0, `sans_consentement` boolean défaut 0 (D-46), `motif_masquage` varchar(255), `legacy_id` UK (`suivicas.id_suivicas`). CHECK : `action IS NOT NULL OR suivi IS NOT NULL`. Index `(cas_id, date_suivi)`.
+
+### 4.7 bis Attribution des cas et dérogations au consentement (phase 5 bis)
+- `attributions_cas` (ajout seul, D-45) : `id`, `ulid` UK, `cas_id` FK→cas CASCADE, `de_pair_id` / `vers_pair_id` / `attribue_par_id` FK→users SET NULL, `motif` text NN [C], `created_at`. Index `(cas_id, created_at)`.
+- `motifs_sans_consentement` (référentiel administrable, D-46) : mêmes colonnes que les autres référentiels (`libelle` UK, `slug` UK, `description`, `couleur`, `ordre`, `actif`), sans `legacy_id`.
+- `derogations_consentement` (ajout seul, D-46) : `id`, `ulid` UK, `cas_id` FK→cas CASCADE, `suivi_id` FK→suivis_cas SET NULL (null = déclaration du cas), `motif_id` FK→motifs_sans_consentement RESTRICT, `auteur_id` FK→users SET NULL, `commentaire` text NN [C], `created_at`. Index `(cas_id, created_at)`.
 
 ### 4.8 Messagerie
 `conversations` : `id`, `ulid` UK, `type` enum NN, `cas_id` FK→cas SET NULL, `victime_id` FK→victimes SET NULL (archives), `sujet` varchar(150), `dernier_message_le` IDX.
@@ -371,7 +377,7 @@ Toutes les clés étrangères sont indexées. Index composés :
 |---|---|---|
 | users | `(statut, last_seen_at)` ; UK `email`, `telephone`, `ulid`, `legacy_id` | Listes de pairs |
 | victimes | `(pair_referent_id, created_at)` ; `ville`, `region`, `annee_naissance` ; hashes ; `deleted_at` | Périmètre pair, filtres, doublons |
-| cas | `(pair_responsable_id, statut)` ; `(statut, date_faits)` ; `(categorie_id, date_faits)` ; `(type_violence_id, date_faits)` ; `victime_id` ; `derniere_activite_le` | Listes, rapports, relances |
+| cas | `(pair_responsable_id, statut)` ; `sans_consentement` ; `(statut, date_faits)` ; `(categorie_id, date_faits)` ; `(type_violence_id, date_faits)` ; `victime_id` ; `derniere_activite_le` | Listes, rapports, relances |
 | suivis_cas | `(cas_id, date_suivi)` | Chronologie |
 | messages | `(conversation_id, created_at)` ; `(user_id, lu_le)` | Fil, non-lus |
 | pieces_jointes | `(attachable_type, attachable_id)` | Fiches |
@@ -532,7 +538,7 @@ Ordre : référentiels, utilisateurs, victimes, consentements, cas, pivot servic
 | number_cas (`CAS#`+nombre, non unique) | numero_legacy | Conservé ; **nouveau** `numero` `CAS-AAAA-NNNNN` par ordre de `created_at` puis `id_cas` ; table de correspondance dans le rapport |
 | type_service | cas_types_service | `Information Utiles`→« Informations utiles », `Ecoute et Conseils`→« Écoute et conseils », `Consultations`→« Consultations » ; inconnu/vide = aucun service + anomalie ; RG-021 non imposée aux anciens cas |
 | created_at | ouvert_le, created_at | — |
-| (statut) | statut | Aucun statut en legacy : `en_cours` si au moins un suivi, sinon `ouvert` (à valider, Q-11) |
+| (statut) | statut | Aucun statut en legacy : `en_cours` si au moins un suivi, sinon `ouvert` (à valider, Q-11). Les quatre statuts ajoutés en phase 5 bis (`en_attente`, `oriente`, `perdu_de_vue`, `abandonne`) ne sont jamais produits par l'import : ils sont saisis dans l'application |
 | (responsable) | pair_responsable_id | = référent de la victime |
 | (derniere_activite_le) | derniere_activite_le | Max(date des suivis, created_at) |
 

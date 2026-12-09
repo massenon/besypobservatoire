@@ -46,6 +46,8 @@ $admin = $creer('admin.e2e@besypo.invalid', 'Admine', RoleUtilisateur::Admin, tr
 $a = $creer('pair.a.e2e@besypo.invalid', 'Paire', RoleUtilisateur::Pair);
 $b = $creer('pair.b.e2e@besypo.invalid', 'Pairb', RoleUtilisateur::Pair);
 $creer('pair.formee.e2e@besypo.invalid', 'Formee', RoleUtilisateur::Pair, false, ['formation_mineurs_validee_le' => now()]);
+// Personne SANS consentement actif (phase 5 bis, D-46) : créée en premier pour rester en bas de la liste (tri récent d'abord).
+Victime::factory()->pourPair($a)->create(['prenom' => 'Zoe', 'nom' => 'Sansconsentement', 'consentement_actif' => false]);
 foreach ([[$a, 'Awa'], [$a, 'Kossi'], [$b, 'Fatou']] as [$pair, $prenom]) {
     $v = Victime::factory()->pourPair($pair)->create(['prenom' => $prenom, 'nom' => 'Fictive']);
     $c = new Consentement;

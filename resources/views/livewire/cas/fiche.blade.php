@@ -30,33 +30,35 @@
         @else <x-ui.statut-cas :statut="$cas->statut" /> @endif
         @if ($mineur) <span class="bp-badge bp-badge-en_cours">Personne mineure</span> @endif
         @if ($cas->danger_imminent) <span class="bp-badge bp-badge-compte-suspendu"><span aria-hidden="true">!</span>Danger imminent</span> @endif
+        @if ($cas->sans_consentement) <span class="bp-badge bp-badge-cas-sans-consentement"><span aria-hidden="true">◇</span>Sans consentement actif</span> @endif
         @if ($cas->priorite !== \App\Domain\Enums\PrioriteCas::Normale) <span class="bp-badge bp-badge-transmis">Priorité {{ mb_strtolower($cas->priorite->libelle()) }}</span> @endif
     </p>
 
-    @if ($cas->danger_imminent && ! $supprime && $cas->statut !== \App\Domain\Enums\StatutCas::Clos)
+    @if ($cas->danger_imminent && ! $supprime && ! $cas->statut->estFinal())
         <div class="bp-alert bp-alert-danger" role="status">Danger imminent signalé pour cette personne : prévenez un administrateur sans attendre.</div>
     @endif
     @if (! $consentementActif && ! $supprime)
-        <div class="bp-alert bp-alert-warning" role="status">La personne n'a plus de consentement actif : aucun nouveau suivi ne peut être ajouté tant qu'il n'est pas recueilli à nouveau sur sa fiche.</div>
+        <div class="bp-alert bp-alert-warning" role="status">La personne n'a pas de consentement actif. Recueillez-le à nouveau sur sa fiche ; en cas d'urgence, un nouveau suivi reste possible avec une justification (motif et commentaire), signalée aux administrateurs.</div>
     @endif
-    @if ($cas->statut === \App\Domain\Enums\StatutCas::Clos && ! $supprime)
-        <div class="bp-alert bp-alert-info" role="status">Ce cas est clos : il est en lecture seule. {{ $estAdmin ? 'Vous pouvez le rouvrir.' : 'Un administrateur peut le rouvrir.' }}</div>
+    @if ($cas->statut->estFinal() && ! $supprime)
+        <div class="bp-alert bp-alert-info" role="status">Ce cas est « {{ $cas->statut->libelle() }} » (statut final) : il est en lecture seule. {{ $estAdmin ? 'Vous pouvez le rouvrir.' : 'Un administrateur peut le rouvrir.' }}</div>
+    @elseif ($ageNonPrecise && ! $supprime && ! $estAdmin)
+        <div class="bp-alert bp-alert-warning" role="status">L'âge de la personne n'est pas précisé : précisez-le sur sa fiche. Tant qu'il ne l'est pas, seul un administrateur peut terminer ce cas (clôture, perdu de vue, abandon).</div>
     @endif
 
-    @if (count($statutsPossibles) > 0)
-        <div class="row-actions mb-4" role="group" aria-label="Changer le statut du cas">
+    @if (count($statutsPossibles) > 0 || $peutAttribuer)
+        <div class="row-actions mb-4" role="group" aria-label="Changer le statut ou le responsable du cas">
             @foreach ($statutsPossibles as $b)
                 @php
-                    $champs = $b['motif'] ? [C::zone('motif', $b['cle'] === 'rouvrir' ? 'Motif de la réouverture' : 'Motif de la clôture', true, 'N\'indiquez aucun nom ni détail personnel.')] : [];
-                    $texte = match ($b['cle']) {
-                        'clore' => 'Le cas ne pourra plus être modifié ni recevoir de suivi. Seul un administrateur pourra le rouvrir.',
-                        'rouvrir' => 'Le cas repasse « En cours » et redevient modifiable. La réouverture est journalisée.',
-                        'transmis' => 'Le cas est transmis à un autre service. Il reste consultable et recevra encore des suivis.',
-                        default => 'Le cas passe « En cours » : l\'accompagnement a commencé.',
-                    };
+                    $champs = $b['motif'] ? [C::zone('motif', $b['cle'] === 'rouvrir' ? 'Motif de la réouverture' : $b['vers']->libelleMotif(), true, 'N\'indiquez aucun nom ni détail personnel.')] : [];
+                    $texte = $b['cle'] === 'rouvrir' ? 'Le cas repasse « En cours » et redevient modifiable. La réouverture est journalisée.' : $b['vers']->descriptionAction();
+                    if ($b['vers']->estFinal() && $ageNonPrecise) { $texte .= ' Attention : l\'âge de la personne n\'est pas précisé ; en tant qu\'administrateur, vous le terminez sous votre responsabilité (journalisé).'; }
                 @endphp
                 <x-ui.confirm-btn class="bp-btn bp-btn-secondary bp-btn-sm" :config="C::fenetre($b['libelle'].' ('.$numero.') ?', $texte, $b['libelle'], 'executer', [$b['cle']], false, $champs)">{{ $b['libelle'] }}</x-ui.confirm-btn>
             @endforeach
+            @if ($peutAttribuer)
+                <x-ui.confirm-btn class="bp-btn bp-btn-secondary bp-btn-sm" :config="C::fenetre('Attribuer le cas '.$numero.' à un autre pair ?', 'Le pair choisi devient responsable du cas et le voit dans sa liste. Il ne verra ni la fiche de la personne ni ses autres cas. L\'attribution est journalisée sans identité'.($mineur ? ' ; seuls les pairs formés « mineurs » sont proposés.' : '.'), 'Attribuer', 'executer', ['attribuer'], false, [C::choix('pair', 'Nouveau pair responsable', $pairsAttribuables->map(fn ($p) => [$p->ulid, $p->nomComplet().($p->ville ? ' ('.$p->ville.')' : '')])->all()), C::zone('motif', 'Motif de l\'attribution', true, 'N\'indiquez aucun nom ni détail personnel.')])">Attribuer à un autre pair</x-ui.confirm-btn>
+            @endif
         </div>
     @endif
 
@@ -64,7 +66,7 @@
         <h2 id="cas-kpi" class="sr-only">Résumé</h2>
         <div class="kpi-grid mb-6">
             <div class="kpi"><span class="kpi-title">Personne</span><span class="kpi-value kpi-small">{{ $victime->code }}</span></div>
-            <div class="kpi"><span class="kpi-title">Pair responsable</span><span class="kpi-value kpi-small">{{ $cas->pairResponsable->nomComplet() }}</span></div>
+            <div class="kpi"><span class="kpi-title">Pair responsable</span><span class="kpi-value kpi-small">{{ $cas->pairResponsable->nomComplet() }}@if ($cas->pair_responsable_id !== $victime->pair_referent_id)<span class="bp-hint"> (attribué)</span>@endif</span></div>
             <div class="kpi"><span class="kpi-title">Suivis</span><span class="kpi-value">{{ $nbSuivis }}</span></div>
             <div class="kpi"><span class="kpi-title">Dernière activité</span><span class="kpi-value kpi-small">{{ $dernierSuivi->translatedFormat('j M Y') }}</span></div>
         </div>
@@ -119,6 +121,28 @@
                     @endif
                 @endif
             </div>
+
+            @if ($estAdmin && ($derogations->isNotEmpty() || $attributions->isNotEmpty()))
+                <div class="bp-card bp-card-app mt-4">
+                    @if ($derogations->isNotEmpty())
+                        <h2 class="mb-2">Enregistrements sans consentement actif</h2>
+                        <p class="bp-hint">Justifications saisies par les pairs (ajout seul). Les administrateurs ont été notifiés.</p>
+                        <ul class="liste-simple">
+                            @foreach ($derogations as $d)
+                                <li wire:key="d-{{ $d->ulid }}"><time datetime="{{ $d->created_at?->toIso8601String() }}">{{ $d->created_at?->translatedFormat('j M Y, H\hi') }}</time> par {{ $d->auteur?->nomComplet() ?? '—' }} : <strong>{{ $d->motif->libelle }}</strong>{{ $d->suivi_id ? ' (suivi)' : ' (déclaration)' }}. {{ $d->commentaire }}</li>
+                            @endforeach
+                        </ul>
+                    @endif
+                    @if ($attributions->isNotEmpty())
+                        <h2 class="mb-2 mt-4">Historique d'attribution</h2>
+                        <ul class="liste-simple">
+                            @foreach ($attributions as $at)
+                                <li wire:key="at-{{ $at->ulid }}"><time datetime="{{ $at->created_at?->toIso8601String() }}">{{ $at->created_at?->translatedFormat('j M Y, H\hi') }}</time> : {{ $at->dePair?->nomComplet() ?? '—' }} → {{ $at->versPair?->nomComplet() ?? '—' }}, par {{ $at->attribuePar?->nomComplet() ?? '—' }}. Motif : {{ $at->motif }}</li>
+                            @endforeach
+                        </ul>
+                    @endif
+                </div>
+            @endif
         @elseif ($onglet === 'suivi')
             @if ($suivis->isEmpty())
                 <div class="bp-card bp-card-app" role="status"><h2>Aucun suivi</h2><p class="bp-hint">Consignez ici chaque action menée. Un suivi ne peut être ni modifié ni supprimé : une correction s'ajoute comme un nouveau suivi.</p>
@@ -135,6 +159,7 @@
                                 @if ($s->qualification) <span class="bp-badge bp-badge-ouvert">{{ $s->qualification }}</span> @endif
                                 @if ($s->statut_apres) <span class="bp-hint">Statut : </span><x-ui.statut-cas :statut="$s->statut_apres" /> @endif
                                 @if (in_array($s->id, $rectifies, true)) <span class="bp-badge bp-badge-en_cours">Rectifié</span> @endif
+                                @if ($s->sans_consentement) <span class="bp-badge bp-badge-cas-sans-consentement"><span aria-hidden="true">◇</span>Sans consentement actif</span> @endif
                                 @if ($s->masque) <span class="bp-badge bp-badge-compte-suspendu"><span aria-hidden="true">▢</span>Masqué</span> @endif
                             </div>
                             @if ($s->rectifie)
@@ -169,10 +194,10 @@
                 <h2 class="mb-4">La personne accompagnée</h2>
                 <dl class="recap">
                     <div><dt>Code</dt><dd>{{ $victime->code }}</dd></div>
-                    <div><dt>Personne</dt><dd>@if ($mineur) {{ $victime->initiales() }} (mineur(e)) @else {{ $victime->nomComplet() }} @endif</dd></div>
+                    <div><dt>Personne</dt><dd>@if ($mineur) {{ $victime->initiales() }} (mineur(e)) @elseif ($peutVoirIdentite) {{ $victime->nomComplet() }} @else <span class="bp-hint">Identité réservée au pair référent et aux administrateurs</span> @endif</dd></div>
                     <div><dt>Genre</dt><dd>{{ $victime->genre->libelle() }}</dd></div>
                     <div><dt>Tranche d'âge</dt><dd>{{ $victime->tranche_age->libelle() }}</dd></div>
-                    <div><dt>Ville</dt><dd>{{ $victime->ville ?: '—' }}</dd></div>
+                    @if ($peutVoirIdentite)<div><dt>Ville</dt><dd>{{ $victime->ville ?: '—' }}</dd></div>@endif
                     <div><dt>Consentement</dt><dd>{{ $victime->consentement_actif ? 'Actif' : 'Absent ou retiré' }}</dd></div>
                 </dl>
                 @if ($peutVoirVictime)
@@ -278,6 +303,20 @@
                     <textarea class="bp-input" id="f-suivi-obs" rows="3" wire:model="suivi.observations" maxlength="{{ \App\Actions\Suivi\AjouterSuivi::TEXTE_MAX }}" @error('suivi.observations') aria-invalid="true" aria-describedby="f-suivi-obs-err" @enderror></textarea>
                     @error('suivi.observations') <p class="bp-error" id="f-suivi-obs-err">{{ $message }}</p> @enderror
                 </div>
+                @if (! $consentementActif)
+                    <fieldset class="bp-field bp-fieldset">
+                        <legend class="bp-label">Justification : pas de consentement actif <span class="bp-req">(obligatoire)</span></legend>
+                        <p class="bp-hint">Cette exception est signalée aux administrateurs. N'indiquez aucun nom ni détail personnel.</p>
+                        <label class="bp-label" for="f-derog-motif">Motif</label>
+                        <select class="bp-input" id="f-derog-motif" wire:model="suivi.derogMotif" @error('suivi.derogMotif') aria-invalid="true" @enderror>
+                            <option value="">Choisir un motif</option>
+                            @foreach ($motifsSansConsentement as $m) <option value="{{ $m->id }}">{{ $m->libelle }}</option> @endforeach
+                        </select>
+                        <label class="bp-label mt-2" for="f-derog-com">Commentaire (au moins {{ \App\Actions\Cas\JustifierSansConsentement::COMMENTAIRE_MIN }} caractères)</label>
+                        <textarea class="bp-input" id="f-derog-com" rows="2" wire:model="suivi.derogCommentaire" maxlength="{{ \App\Actions\Cas\JustifierSansConsentement::COMMENTAIRE_MAX }}" @error('suivi.derogCommentaire') aria-invalid="true" @enderror></textarea>
+                        @error('suivi.derogCommentaire') <p class="bp-error">{{ $message }}</p> @enderror
+                    </fieldset>
+                @endif
                 @if (! $rectifieUlid && count($statutsSuivi ?? []) > 0)
                     <div class="bp-field">
                         <label class="bp-label" for="f-suivi-statut">Nouveau statut (facultatif)</label>

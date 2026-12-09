@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Livewire\Forms;
 
+use App\Actions\Cas\JustifierSansConsentement;
 use App\Actions\Suivi\AjouterSuivi;
 use App\Domain\Enums\StatutCas;
 use Illuminate\Validation\Rule;
@@ -22,6 +23,11 @@ class SuiviForm extends Form
 
     public string $nouveauStatut = '';
 
+    /** Justification d'un suivi sans consentement actif (D-46). */
+    public string $derogMotif = '';
+
+    public string $derogCommentaire = '';
+
     /** @return array<string, mixed> */
     public function regles(): array
     {
@@ -31,6 +37,8 @@ class SuiviForm extends Form
             'actionMenee' => ['nullable', 'string', 'max:'.AjouterSuivi::TEXTE_MAX],
             'observations' => ['nullable', 'string', 'max:'.AjouterSuivi::TEXTE_MAX],
             'nouveauStatut' => ['nullable', Rule::enum(StatutCas::class)],
+            'derogMotif' => ['nullable', 'integer'],
+            'derogCommentaire' => ['nullable', 'string', 'max:'.JustifierSansConsentement::COMMENTAIRE_MAX],
         ];
     }
 
@@ -40,7 +48,7 @@ class SuiviForm extends Form
         $this->dateSuivi = now()->format('Y-m-d\TH:i');
     }
 
-    /** @return array{date_suivi: ?string, qualification: ?string, action: ?string, suivi: ?string, statut: ?StatutCas} */
+    /** @return array{date_suivi: ?string, qualification: ?string, action: ?string, suivi: ?string, statut: ?StatutCas, derogation: ?array{motif_id: int, commentaire: string}} */
     public function donnees(): array
     {
         return [
@@ -49,6 +57,7 @@ class SuiviForm extends Form
             'action' => $this->actionMenee === '' ? null : $this->actionMenee,
             'suivi' => $this->observations === '' ? null : $this->observations,
             'statut' => StatutCas::tryFrom($this->nouveauStatut),
+            'derogation' => ($this->derogMotif === '' && trim($this->derogCommentaire) === '') ? null : ['motif_id' => (int) $this->derogMotif, 'commentaire' => $this->derogCommentaire],
         ];
     }
 }

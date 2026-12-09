@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace App\Livewire\Cas;
 
 use App\Actions\Cas\DeclarerCas;
+use App\Actions\Cas\JustifierSansConsentement;
 use App\Actions\Cas\ModifierCas;
 use App\Domain\Enums\Genre;
 use App\Domain\Enums\MoyenRecueil;
 use App\Domain\Enums\PrioriteCas;
-use App\Domain\Enums\StatutCas;
 use App\Domain\Enums\StatutUtilisateur;
 use App\Domain\Enums\TrancheAge;
 use App\Domain\Enums\TypeTexteConsentement;
@@ -19,6 +19,7 @@ use App\Livewire\Forms\CasForm;
 use App\Livewire\Forms\VictimeForm;
 use App\Models\Cas;
 use App\Models\CategorieCas;
+use App\Models\MotifSansConsentement;
 use App\Models\Referentiel;
 use App\Models\TexteConsentement;
 use App\Models\TypeService;
@@ -76,6 +77,11 @@ class Formulaire extends Component
 
     public string $referent = '';
 
+    /** Justification obligatoire quand la personne choisie n'a pas de consentement actif (D-46). */
+    public string $derogMotif = '';
+
+    public string $derogCommentaire = '';
+
     public function mount(Request $request, ?string $cas = null): void
     {
         $acteur = $this->acteur();
@@ -97,7 +103,7 @@ class Formulaire extends Component
 
         $cible = $this->trouverCas($cas);
         $this->authorize('update', $cible);
-        abort_if($cible->statut === StatutCas::Clos, 403, 'Ce cas est clos : il ne peut plus être modifié.');
+        abort_if($cible->statut->estFinal(), 403, 'Ce cas est en lecture seule : il ne peut plus être modifié.');
         $this->ulid = $cible->ulid;
         $this->form->remplirDepuis($cible);
         Journal::gestion('acces', 'cas.recit_consulte', $acteur, $cible, ['via' => 'modification']);
@@ -192,7 +198,9 @@ class Formulaire extends Component
                     $referent, $this->form->donnees(), $this->form->servicesIds(), $acteur,
                 );
             } else {
-                $cas = $declarer->handle($this->victimeChoisie(), $this->form->donnees(), $this->form->servicesIds(), $acteur);
+                $choisie = $this->victimeChoisie();
+                $cas = $declarer->handle($choisie, $this->form->donnees(), $this->form->servicesIds(), $acteur,
+                    $choisie->consentement_actif ? null : ['motif_id' => (int) $this->derogMotif, 'commentaire' => $this->derogCommentaire]);
             }
         } catch (ActionCasRefusee|ActionVictimeRefusee $e) {
             $this->addError('general', $e->getMessage());
@@ -222,10 +230,10 @@ class Formulaire extends Component
         $pairs = collect();
         if (! $edition && $etape === 'victime') {
             if ($this->mode === 'existante') {
-                $resultats = Victime::query()->visiblePar($acteur)->where('consentement_actif', true)
+                $resultats = Victime::query()->visiblePar($acteur)
                     ->when($selection !== null, fn ($q) => $q->where('ulid', '!=', $this->victimeUlid))
                     ->rechercher($this->rechercheVictime)->orderByDesc('created_at')->orderByDesc('id')->limit(8)
-                    ->get(['id', 'ulid', 'code', 'prenom', 'nom', 'ville', 'tranche_age', 'date_naissance']);
+                    ->get(['id', 'ulid', 'code', 'prenom', 'nom', 'ville', 'tranche_age', 'date_naissance', 'consentement_actif']);
             } else {
                 $texte = TexteConsentement::query()->actifPour($mineurNouveau ? TypeTexteConsentement::Mineur : TypeTexteConsentement::Standard)->first();
                 if ($acteur->estAdmin()) {
@@ -245,6 +253,8 @@ class Formulaire extends Component
             'violences' => $this->listeReferentiel(TypeViolence::class),
             'typesService' => $this->listeReferentiel(TypeService::class),
             'recapVictime' => $this->resumeVictime($selection),
+            'sansConsentement' => ! $edition && $this->mode === 'existante' && $selection !== null && ! $selection->consentement_actif,
+            'motifsSansConsentement' => MotifSansConsentement::query()->actifs()->get(['id', 'libelle', 'description']),
             'retour' => $edition ? route($this->zone.'.cas.show', (string) $this->ulid) : $index,
         ])->layout('layouts.app', [
             'title' => $edition ? 'Modifier le cas' : 'Déclarer un cas',
@@ -310,7 +320,17 @@ class Formulaire extends Component
     private function validerVictime(): void
     {
         if ($this->mode === 'existante') {
-            $this->victimeChoisie();
+            $victime = $this->victimeChoisie();
+            if (! $victime->consentement_actif) {
+                $this->derogCommentaire = trim($this->derogCommentaire);
+                $this->validate([
+                    'derogMotif' => ['required', 'integer', Rule::exists('motifs_sans_consentement', 'id')->where('actif', true)],
+                    'derogCommentaire' => ['required', 'string', 'min:'.JustifierSansConsentement::COMMENTAIRE_MIN, 'max:'.JustifierSansConsentement::COMMENTAIRE_MAX],
+                ], [
+                    'derogMotif.required' => 'Choisissez le motif de l\'exception.', 'derogMotif.exists' => 'Ce motif n\'est plus disponible.',
+                    'derogCommentaire.required' => 'Le commentaire est obligatoire.', 'derogCommentaire.min' => 'Le commentaire doit contenir au moins '.JustifierSansConsentement::COMMENTAIRE_MIN.' caractères.',
+                ], ['derogMotif' => 'motif', 'derogCommentaire' => 'commentaire']);
+            }
 
             return;
         }
@@ -359,9 +379,6 @@ class Formulaire extends Component
         $victime = $this->victimeUlid === '' ? null : Victime::query()->visiblePar($this->acteur())->where('ulid', $this->victimeUlid)->first();
         if ($victime === null) {
             throw ValidationException::withMessages(['victimeUlid' => 'Choisissez la personne concernée dans la liste.']);
-        }
-        if (! $victime->consentement_actif) {
-            throw ValidationException::withMessages(['victimeUlid' => ActionCasRefusee::sansConsentement()->getMessage()]);
         }
 
         return $victime;

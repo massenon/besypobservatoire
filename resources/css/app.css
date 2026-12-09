@@ -326,6 +326,14 @@
     .bp-badge-approuvee, .bp-badge-compte-actif { --b: var(--gn-ok); }
     .bp-badge-refusee, .bp-badge-compte-suspendu { --b: var(--gn-danger); }
     .bp-badge-compte-archive { --b: var(--gn-text-muted); }
+    /* Statuts de cas ajoutés en phase 5 bis (D-44) : pastille + icône + texte, contraste AA sur fond teinté */
+    .bp-badge-cas-en_attente, .bp-badge-cas-sans-consentement { --b: #8a5a00; }
+    .bp-badge-cas-oriente { --b: var(--gn-indigo); }
+    .bp-badge-cas-perdu_de_vue { --b: var(--gn-text-muted); }
+    .bp-badge-cas-abandonne { --b: var(--gn-danger); }
+    :root[data-theme='dark'] .bp-badge-cas-en_attente, :root[data-theme='dark'] .bp-badge-cas-sans-consentement { --b: #ffd166; }
+    :root[data-theme='dark'] .bp-badge-cas-oriente { --b: #a6adff; }
+    .liste-simple { margin: 0 0 var(--gn-space-4); padding-left: var(--gn-space-5); display: grid; gap: var(--gn-space-2); }
     :root[data-theme='dark'] .bp-badge-ouvert { --b: #7db4ff; }
     :root[data-theme='dark'] .bp-badge-en_cours { --b: #b79cff; }
 
@@ -445,7 +453,7 @@
     .kpi-value { font: 800 2.25rem/1.1 var(--gn-font-head); color: var(--gn-text); letter-spacing: -0.02em; }
 
     /* Tableaux : en-tête lilas, survol lilas, 52 px de ligne */
-    .table-wrap { overflow-x: auto; border-radius: var(--gn-radius-md); }
+    .table-wrap { position: relative; overflow-x: auto; border-radius: var(--gn-radius-md); } /* position : les libellés .sr-only absolus d'un tableau large restent coupés par le défilement du tableau */
     .bp-table { width: 100%; border-collapse: collapse; font-size: var(--gn-fs-sm); background: var(--gn-surface); }
     .bp-table th, .bp-table td { padding: var(--gn-space-3) var(--gn-space-4); text-align: left; border-bottom: 1px solid var(--gn-border); }
     .bp-table thead th { background: var(--gn-bg-soft); }

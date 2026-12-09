@@ -24,7 +24,7 @@ Modules : `tableau_bord`, `pairs`, `victimes`, `cas`, `suivis`, `referentiels` (
 | tableau_bord | S A P* | - | - | - | - | - | - |
 | pairs | S A | S A | S A | S A | S A (logique) | S A | approuver, suspendre : S A |
 | victimes | S A P* | S A P* | S A P | S A P* | S A | S A | restaurer : S A |
-| cas | S A P* | S A P* | S A P | S A P* (tant que non clos) | S A | S A | attribuer : S A ; clore : A S P* |
+| cas | S A P* | S A P* | S A P (sans consentement actif : avec justification, D-46) | S A P* (tant que le statut n'est pas final) | S A | S A | attribuer (D-45, écran sur la fiche et en lot) : S A ; terminer (clos, perdu de vue, abandonné) : A S P* (un pair ne termine pas un cas d'âge non précisé, D-47) ; rouvrir : S A |
 | suivis | S A P* | S A P* | S A P* | S A P* (auteur, 24 h) | S A | - | - |
 | referentiels | S A P (lecture) | idem | S A | S A | S A (si non utilisé) | - | - |
 | rapports | S A | S A | - | - | - | S A | pair : ses propres stats via tableau de bord seulement |
@@ -56,7 +56,7 @@ class CasPolicy
     public function create(User $u): bool { return $u->can('cas.creer'); }
     public function update(User $u, Cas $c): bool
     {
-        if ($c->statut === StatutCas::Clos) { return $u->hasRole('admin'); }
+        if ($c->statut->estFinal()) { return false; } // lecture seule pour tous : un admin rouvre d'abord (D-44)
         return $u->can('cas.modifier') && ($u->hasRole('admin') || $c->pair_id === $u->id);
     }
     public function delete(User $u, Cas $c): bool { return $u->can('cas.supprimer'); }

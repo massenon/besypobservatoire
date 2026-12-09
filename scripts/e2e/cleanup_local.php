@@ -22,7 +22,7 @@ DB::statement('SET FOREIGN_KEY_CHECKS=0');
 foreach (PieceJointe::withTrashed()->get() as $p) {
     Storage::disk('local')->delete($p->chemin);
 }
-foreach (['pieces_jointes', 'suivis_cas', 'cas_types_service', 'consentements', 'cas', 'victimes', 'textes_consentement', 'demandes_acces', 'invitations'] as $t) {
+foreach (['pieces_jointes', 'attributions_cas', 'derogations_consentement', 'suivis_cas', 'cas_types_service', 'consentements', 'cas', 'victimes', 'textes_consentement', 'demandes_acces', 'invitations'] as $t) {
     DB::table($t)->delete();
 }
 $ids = DB::table('users')->where('email', 'like', '%.invalid')->pluck('id');
@@ -47,7 +47,7 @@ if (isset($baseline['seq'])) {
 }
 DB::table('sessions')->whereNotIn('id', $baseline['sessions'] ?? [])->delete();
 DB::statement('SET FOREIGN_KEY_CHECKS=1');
-foreach (['categories_cas', 'types_violence', 'types_service'] as $t) {
+foreach (['categories_cas', 'types_violence', 'types_service', 'motifs_sans_consentement'] as $t) {
     echo $t.': '.DB::table($t)->count()."\n";
 }
 echo "nettoyé\n";

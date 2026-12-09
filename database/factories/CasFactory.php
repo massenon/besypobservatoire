@@ -34,7 +34,13 @@ class CasFactory extends Factory
 
     public function clos(): static
     {
-        return $this->state(fn () => ['statut' => StatutCas::Clos, 'clos_le' => now()]);
+        return $this->avecStatut(StatutCas::Clos);
+    }
+
+    /** Cas au statut donné ; la date de clôture suit la finalité du statut. */
+    public function avecStatut(StatutCas $statut): static
+    {
+        return $this->state(fn () => ['statut' => $statut, 'clos_le' => $statut->estFinal() ? now() : null]);
     }
 
     public function pourVictime(Victime $victime): static

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Exceptions;
 
+use App\Actions\Cas\JustifierSansConsentement;
 use App\Domain\Enums\StatutCas;
 use DomainException;
 
@@ -17,7 +18,7 @@ final class ActionCasRefusee extends DomainException
 
     public static function sansConsentement(): self
     {
-        return new self('Cette personne n\'a pas de consentement actif : recueillez-le à nouveau avant d\'ajouter des informations.');
+        return new self('Cette personne n\'a pas de consentement actif : recueillez-le à nouveau, ou justifiez l\'exception (motif et commentaire obligatoires).');
     }
 
     public static function referentInactif(): self
@@ -52,12 +53,12 @@ final class ActionCasRefusee extends DomainException
 
     public static function cloture(): self
     {
-        return new self('Ce cas est clos : il ne peut plus être modifié ni recevoir de suivi. Un administrateur peut le rouvrir.');
+        return new self('Ce cas est en statut final (clos, perdu de vue ou abandonné) : il est en lecture seule. Un administrateur peut le rouvrir.');
     }
 
     public static function ageAVerifier(): self
     {
-        return new self('Précisez l\'âge de la personne sur sa fiche avant de clore ce cas.');
+        return new self('L\'âge de la personne n\'est pas précisé : précisez-le sur sa fiche, ou demandez à un administrateur de terminer ce cas.');
     }
 
     public static function suivi(): self
@@ -93,5 +94,30 @@ final class ActionCasRefusee extends DomainException
     public static function pieceNonRetirable(): self
     {
         return new self('Seul l\'administrateur ou la personne qui a ajouté cette pièce peut la retirer.');
+    }
+
+    public static function derogationInvalide(): self
+    {
+        return new self('Pour enregistrer sans consentement actif, choisissez un motif et saisissez un commentaire d\'au moins '.JustifierSansConsentement::COMMENTAIRE_MIN.' caractères.');
+    }
+
+    public static function attributionReservee(): self
+    {
+        return new self('L\'attribution d\'un cas est réservée aux administrateurs.');
+    }
+
+    public static function cibleAttributionInvalide(): self
+    {
+        return new self('Choisissez un pair actif, différent du pair actuellement responsable.');
+    }
+
+    public static function cibleNonHabilitee(): self
+    {
+        return new self('Ce pair n\'a pas la formation « mineurs » attestée : il ne peut pas recevoir un cas concernant une personne mineure.');
+    }
+
+    public static function attributionImpossibleFinal(): self
+    {
+        return new self('Un cas en statut final est en lecture seule : rouvrez-le avant de l\'attribuer.');
     }
 }

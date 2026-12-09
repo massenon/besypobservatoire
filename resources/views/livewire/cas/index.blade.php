@@ -1,5 +1,6 @@
 @php
-    $onglets = ['' => 'Tous', 'ouvert' => 'Ouverts', 'en_cours' => 'En cours', 'transmis' => 'Transmis', 'clos' => 'Clos'];
+    $onglets = ['' => 'Tous'];
+    foreach (\App\Domain\Enums\StatutCas::cases() as $st) { $onglets[$st->value] = $st->libellePluriel(); }
     if ($estAdmin) { $onglets['corbeille'] = 'Corbeille ('.$corbeille.')'; }
 @endphp
 <div>
@@ -14,10 +15,11 @@
     <section aria-labelledby="cas-kpi">
         <h2 id="cas-kpi" class="sr-only">Indicateurs clés</h2>
         <div class="kpi-grid mb-6">
-            <button type="button" class="kpi kpi-btn" wire:click="choisirOnglet('ouvert')" aria-pressed="{{ $statut === 'ouvert' ? 'true' : 'false' }}"><span class="kpi-title">Cas ouverts</span><span class="kpi-value">{{ $kpi['ouverts'] }}</span></button>
-            <button type="button" class="kpi kpi-btn" wire:click="choisirOnglet('en_cours')" aria-pressed="{{ $statut === 'en_cours' ? 'true' : 'false' }}"><span class="kpi-title">Cas en cours</span><span class="kpi-value">{{ $kpi['en_cours'] }}</span></button>
-            <button type="button" class="kpi kpi-btn" wire:click="choisirOnglet('transmis')" aria-pressed="{{ $statut === 'transmis' ? 'true' : 'false' }}"><span class="kpi-title">Cas transmis</span><span class="kpi-value">{{ $kpi['transmis'] }}</span></button>
-            <button type="button" class="kpi kpi-btn" wire:click="$set('sansSuivi', '30')" aria-pressed="{{ $sansSuivi === '30' ? 'true' : 'false' }}"><span class="kpi-title">Sans suivi depuis 30 jours</span><span class="kpi-value">{{ $kpi['a_relancer'] }}</span></button>
+            @foreach (\App\Domain\Enums\StatutCas::cases() as $st)
+                <button type="button" class="kpi kpi-btn" wire:click="choisirOnglet('{{ $st->value }}')" aria-pressed="{{ $statut === $st->value ? 'true' : 'false' }}"><span class="kpi-title">{{ $st->libellePluriel() }}{{ $st->estFinal() ? ' (final)' : '' }}</span><span class="kpi-value">{{ (int) ($parStatut[$st->value] ?? 0) }}</span></button>
+            @endforeach
+            <button type="button" class="kpi kpi-btn" wire:click="$set('sansSuivi', '30')" aria-pressed="{{ $sansSuivi === '30' ? 'true' : 'false' }}"><span class="kpi-title">Sans suivi depuis 30 jours</span><span class="kpi-value">{{ $aRelancer }}</span></button>
+            <button type="button" class="kpi kpi-btn" wire:click="$set('consentement', 'sans')" aria-pressed="{{ $consentement === 'sans' ? 'true' : 'false' }}"><span class="kpi-title">Sans consentement actif</span><span class="kpi-value">{{ $sansConsentementTotal }}</span></button>
         </div>
     </section>
 
@@ -80,10 +82,25 @@
                     @foreach (\App\Livewire\Cas\Index::SANS_SUIVI as $n) <option value="{{ $n }}">{{ $n }} jours ou plus</option> @endforeach
                 </select>
             </div>
+            <div class="bp-field">
+                <label class="bp-label" for="cas-consentement">Consentement</label>
+                <select class="bp-input" id="cas-consentement" wire:model.live="consentement">
+                    <option value="">Indifférent</option>
+                    <option value="sans">Enregistré sans consentement actif</option>
+                </select>
+            </div>
             @if ($filtresActifs)
                 <div class="bp-field toolbar-reset"><button type="button" class="bp-btn bp-btn-ghost bp-btn-sm" wire:click="reinitialiser">Réinitialiser</button></div>
             @endif
         </div>
+
+        @if ($estAdmin && count($selection) > 0)
+            <div class="row-actions mb-4" role="group" aria-label="Actions sur la sélection">
+                <span class="bp-hint" role="status">{{ count($selection) }} cas sélectionné{{ count($selection) > 1 ? 's' : '' }}</span>
+                <x-ui.confirm-btn class="bp-btn bp-btn-secondary bp-btn-sm" :config="\App\Support\Confirmation::fenetre('Attribuer '.count($selection).' cas à un autre pair ?', 'Le pair choisi devient responsable de tous les cas cochés (tout ou rien). Les cas de personnes mineures exigent un pair formé « mineurs ». L\'attribution est journalisée sans identité.', 'Attribuer', 'attribuerLot', [], false, [\App\Support\Confirmation::choix('pair', 'Nouveau pair responsable', $pairsAttribuables->map(fn ($p) => [$p->ulid, $p->nomComplet()])->all()), \App\Support\Confirmation::zone('motif', 'Motif de l\'attribution', true, 'N\'indiquez aucun nom ni détail personnel.')])">Attribuer à un autre pair</x-ui.confirm-btn>
+                <button type="button" class="bp-btn bp-btn-ghost bp-btn-sm" wire:click="$set('selection', [])">Tout décocher</button>
+            </div>
+        @endif
 
         <p role="status" class="bp-hint">{{ $cas->total() }} résultat{{ $cas->total() > 1 ? 's' : '' }}<span wire:loading.delay.short> · chargement…</span></p>
 
@@ -126,7 +143,7 @@
                     <tbody>
                         @foreach ($cas as $c)
                             <tr wire:key="cas-{{ $c->ulid }}">
-                                <td data-label="Numéro"><a class="pair-nom" href="{{ route($zone.'.cas.show', $c->ulid) }}" wire:navigate>{{ $c->numero }}</a>@if ($c->danger_imminent) <span class="bp-badge bp-badge-compte-suspendu"><span aria-hidden="true">!</span>Danger imminent</span>@endif</td>
+                                <td data-label="Numéro">@if ($estAdmin) <span class="sel-cas">@unless ($c->trashed() || $c->statut->estFinal())<label class="sr-only" for="sel-{{ $c->ulid }}">Sélectionner le cas {{ $c->numero }}</label><input type="checkbox" id="sel-{{ $c->ulid }}" value="{{ $c->ulid }}" wire:model.live="selection">@endunless</span> @endif<a class="pair-nom" href="{{ route($zone.'.cas.show', $c->ulid) }}" wire:navigate>{{ $c->numero }}</a>@if ($c->danger_imminent) <span class="bp-badge bp-badge-compte-suspendu"><span aria-hidden="true">!</span>Danger imminent</span>@endif @if ($c->sans_consentement) <span class="bp-badge bp-badge-cas-sans-consentement"><span aria-hidden="true">◇</span>Sans consentement</span>@endif</td>
                                 <td data-label="Date des faits"><time datetime="{{ $c->date_faits->format('Y-m-d') }}">{{ $c->date_faits->translatedFormat('j M Y') }}</time></td>
                                 <td data-label="Personne">{{ $c->victime->code }}@if ($c->victime->estMineur()) <span class="bp-badge bp-badge-en_cours">Mineur(e)</span>@endif</td>
                                 <td data-label="Catégorie" class="col-secondaire">{{ $c->categorie->libelle }}</td>

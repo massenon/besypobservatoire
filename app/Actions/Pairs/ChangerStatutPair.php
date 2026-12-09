@@ -55,7 +55,7 @@ final class ChangerStatutPair
                 throw ActionPairRefusee::transition();
             }
             if ($vers === StatutUtilisateur::Archive) {
-                $cas = Cas::query()->where('pair_responsable_id', $courant->id)->where('statut', '!=', StatutCas::Clos->value)->count();
+                $cas = Cas::query()->where('pair_responsable_id', $courant->id)->whereIn('statut', StatutCas::valeursNonFinales())->count();
                 $victimes = Victime::query()->where('pair_referent_id', $courant->id)->count();
                 if ($cas > 0 || $victimes > 0) {
                     throw ActionPairRefusee::archivageBloque($cas, $victimes);

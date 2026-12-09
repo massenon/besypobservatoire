@@ -6,6 +6,7 @@ namespace App\Livewire\Admin\Referentiels;
 
 use App\Domain\Exceptions\ReferentielUtilise;
 use App\Models\CategorieCas;
+use App\Models\MotifSansConsentement;
 use App\Models\Referentiel;
 use App\Models\TypeService;
 use App\Models\TypeViolence;
@@ -36,6 +37,7 @@ class Index extends Component
         'categories' => [CategorieCas::class, 'Catégories de cas', 'catégorie', 'une'],
         'violences' => [TypeViolence::class, 'Types de violence', 'type de violence', 'un'],
         'services' => [TypeService::class, 'Types de service', 'type de service', 'un'],
+        'motifs' => [MotifSansConsentement::class, 'Motifs sans consentement', 'motif sans consentement', 'un'],
     ];
 
     private const PAR_PAGE = 25;

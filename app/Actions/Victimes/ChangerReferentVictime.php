@@ -29,7 +29,8 @@ final class ChangerReferentVictime
             }
             $ancien = $courante->pair_referent_id;
             $courante->forceFill(['pair_referent_id' => $destinataire->id])->save();
-            Cas::withTrashed()->where('victime_id', $courante->id)->update(['pair_responsable_id' => $destinataire->id]);
+            // Un cas attribué à un autre pair par un administrateur (D-45) reste chez ce pair : seuls les cas du référent sortant suivent.
+            Cas::withTrashed()->where('victime_id', $courante->id)->where('pair_responsable_id', $ancien)->update(['pair_responsable_id' => $destinataire->id]);
             Journal::gestion('victimes', 'victime.referent_change', $acteur, $courante, ['de_id' => $ancien, 'vers_ulid' => $destinataire->ulid]);
         });
         $victime->refresh();

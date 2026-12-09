@@ -230,7 +230,7 @@ class Fiche extends Component
         $donnees = ['pair' => $pair, 'evenements' => self::EVENEMENTS, 'cibles' => collect()];
         $donnees['compteurs'] = [
             'victimes' => Victime::query()->where('pair_referent_id', $pair->id)->count(),
-            'cas_ouverts' => Cas::query()->where('pair_responsable_id', $pair->id)->where('statut', '!=', StatutCas::Clos->value)->count(),
+            'cas_ouverts' => Cas::query()->where('pair_responsable_id', $pair->id)->whereIn('statut', StatutCas::valeursNonFinales())->count(),
             'cas_total' => Cas::query()->where('pair_responsable_id', $pair->id)->count(),
         ];
         $donnees['demande'] = $pair->statut === StatutUtilisateur::EnAttente && ! $pair->invitationEnAttente()

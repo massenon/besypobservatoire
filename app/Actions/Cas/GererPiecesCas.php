@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Actions\Cas;
 
-use App\Domain\Enums\StatutCas;
 use App\Domain\Enums\TypePieceJointe;
 use App\Domain\Exceptions\ActionCasRefusee;
 use App\Models\Cas;
@@ -26,7 +25,7 @@ final class GererPiecesCas
     public function ajouter(Cas $cas, UploadedFile $fichier, User $acteur): PieceJointe
     {
         Gate::forUser($acteur)->authorize('gererPieces', $cas);
-        if ($cas->statut === StatutCas::Clos) {
+        if ($cas->statut->estFinal()) {
             throw ActionCasRefusee::cloture();
         }
         if ($cas->piecesJointes()->count() >= self::MAX_PAR_CAS) {
@@ -48,7 +47,7 @@ final class GererPiecesCas
             abort(404);
         }
         Gate::forUser($acteur)->authorize('gererPieces', $cas);
-        if ($cas->statut === StatutCas::Clos) {
+        if ($cas->statut->estFinal()) {
             throw ActionCasRefusee::cloture();
         }
         if (! $acteur->estAdmin() && $piece->ajoute_par_id !== $acteur->id) {

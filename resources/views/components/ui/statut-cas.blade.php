@@ -1,5 +1,2 @@
 @props(['statut'])
-@php
-    $icones = ['ouvert' => '○', 'en_cours' => '◐', 'transmis' => '➜', 'clos' => '✓'];
-@endphp
-<span class="bp-badge bp-badge-{{ $statut->value }}"><span aria-hidden="true">{{ $icones[$statut->value] ?? '' }}</span>{{ $statut->libelle() }}</span>
+<span class="bp-badge {{ $statut->classeBadge() }}"><span aria-hidden="true">{{ $statut->icone() }}</span>{{ $statut->libelle() }}</span>

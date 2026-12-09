@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Actions\Cas;
 
 use App\Domain\Enums\PrioriteCas;
-use App\Domain\Enums\StatutCas;
 use App\Domain\Exceptions\ActionCasRefusee;
 use App\Models\Cas;
 use App\Models\CategorieCas;
@@ -35,7 +34,7 @@ final class ModifierCas
             if ($courant->trashed()) {
                 throw ActionCasRefusee::supprime();
             }
-            if ($courant->statut === StatutCas::Clos) {
+            if ($courant->statut->estFinal()) {
                 throw ActionCasRefusee::cloture();
             }
             $services = array_values(array_unique(array_map('intval', $services)));

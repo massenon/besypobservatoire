@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Livewire\Cas;
 
+use App\Actions\Cas\AttribuerCas;
 use App\Actions\Cas\SupprimerCas;
 use App\Domain\Enums\StatutCas;
 use App\Domain\Enums\StatutUtilisateur;
@@ -66,6 +67,17 @@ class Index extends Component
     #[Url(as: 'sans_suivi', except: '')]
     public string $sansSuivi = '';
 
+    /** Filtre « consentement » : vide, ou `sans` = cas enregistrés sans consentement actif (D-46). */
+    #[Url(as: 'consentement', except: '')]
+    public string $consentement = '';
+
+    /**
+     * Cas cochés pour l'attribution groupée (administrateur) : relus sous le périmètre à l'exécution.
+     *
+     * @var list<string>
+     */
+    public array $selection = [];
+
     public function mount(): void
     {
         $this->zone = $this->acteur()->estAdmin() ? 'admin' : 'pair';
@@ -87,7 +99,7 @@ class Index extends Component
 
     public function updated(string $propriete): void
     {
-        if (in_array($propriete, ['categorie', 'violence', 'service', 'referent', 'du', 'au', 'sansSuivi'], true)) {
+        if (in_array($propriete, ['categorie', 'violence', 'service', 'referent', 'du', 'au', 'sansSuivi', 'consentement'], true)) {
             $this->normaliser();
             $this->resetPage();
         }
@@ -95,7 +107,7 @@ class Index extends Component
 
     public function reinitialiser(): void
     {
-        $this->reset('recherche', 'categorie', 'violence', 'service', 'referent', 'du', 'au', 'sansSuivi');
+        $this->reset('recherche', 'categorie', 'violence', 'service', 'referent', 'du', 'au', 'sansSuivi', 'consentement');
         $this->resetPage();
     }
 
@@ -117,6 +129,34 @@ class Index extends Component
         }
     }
 
+    /**
+     * Attribution groupée (administrateur), confirmée dans une fenêtre SweetAlert2 : tout ou rien, motif obligatoire.
+     *
+     * @param  array<string, mixed>  $valeurs
+     */
+    public function attribuerLot(array $valeurs = []): void
+    {
+        $acteur = $this->acteur();
+        abort_unless($acteur->estAdmin(), 403);
+        $ulids = array_slice(array_values(array_filter($this->selection, 'is_string')), 0, 50);
+        $pair = is_string($valeurs['pair'] ?? null) ? $valeurs['pair'] : '';
+        $motif = is_string($valeurs['motif'] ?? null) ? $valeurs['motif'] : '';
+        $cible = User::query()->pairs()->where('ulid', $pair)->first();
+        $liste = Cas::query()->visiblePar($acteur)->whereIn('ulid', $ulids)->get()->values()->all();
+        try {
+            if ($cible === null || $liste === [] || count($liste) !== count(array_unique($ulids))) {
+                throw ActionCasRefusee::cibleAttributionInvalide();
+            }
+            app(AttribuerCas::class)->lot($liste, $cible, $motif, $acteur);
+        } catch (ActionCasRefusee $e) {
+            $this->dispatch('toast', type: 'error', message: $e->getMessage());
+
+            return;
+        }
+        $this->selection = [];
+        $this->dispatch('toast', type: 'success', message: count($liste) > 1 ? count($liste).' cas ont été attribués.' : 'Le cas a été attribué.');
+    }
+
     public function render(): View
     {
         $this->normaliser();
@@ -125,23 +165,27 @@ class Index extends Component
         $cas = $this->requete($acteur)->paginate(self::PAR_PAGE);
 
         $limite = now()->subDays(30)->format('Y-m-d H:i:s');
-        $kpi = Cas::query()->visiblePar($acteur)->toBase()
-            ->selectRaw("count(*) as total, sum(case when statut = 'ouvert' then 1 else 0 end) as ouverts, sum(case when statut = 'en_cours' then 1 else 0 end) as en_cours, sum(case when statut = 'transmis' then 1 else 0 end) as transmis, sum(case when statut <> 'clos' and coalesce(derniere_activite_le, ouvert_le) < ? then 1 else 0 end) as a_relancer", [$limite])
-            ->first();
+        // Décompte par statut (les huit statuts comptent dans les statistiques) et cas à relancer (statuts non finaux seulement).
+        $parStatut = Cas::query()->visiblePar($acteur)->toBase()->selectRaw('statut, count(*) as n')->groupBy('statut')->pluck('n', 'statut');
+        $nonFinaux = StatutCas::valeursNonFinales();
+        $aRelancer = Cas::query()->visiblePar($acteur)->whereIn('statut', $nonFinaux)
+            ->whereRaw('coalesce(derniere_activite_le, ouvert_le) < ?', [$limite])->count();
+        $sansConsentement = Cas::query()->visiblePar($acteur)->where('sans_consentement', true)->count();
         $corbeille = $acteur->estAdmin() ? Cas::onlyTrashed()->visiblePar($acteur)->count() : 0;
 
         $pairs = $acteur->estAdmin()
-            ? User::query()->pairs()->whereIn('statut', [StatutUtilisateur::Actif->value, StatutUtilisateur::Suspendu->value])->orderBy('nom')->orderBy('prenom')->limit(300)->get(['id', 'ulid', 'prenom', 'nom'])
+            ? User::query()->pairs()->whereIn('statut', [StatutUtilisateur::Actif->value, StatutUtilisateur::Suspendu->value])->orderBy('nom')->orderBy('prenom')->limit(300)->get(['id', 'ulid', 'prenom', 'nom', 'statut'])
             : collect();
 
         return view('livewire.cas.index', [
             'cas' => $cas, 'zone' => $this->zone, 'estAdmin' => $acteur->estAdmin(), 'corbeille' => $corbeille,
-            'kpi' => ['total' => (int) ($kpi->total ?? 0), 'ouverts' => (int) ($kpi->ouverts ?? 0), 'en_cours' => (int) ($kpi->en_cours ?? 0), 'transmis' => (int) ($kpi->transmis ?? 0), 'a_relancer' => (int) ($kpi->a_relancer ?? 0)],
+            'parStatut' => $parStatut, 'aRelancer' => $aRelancer, 'sansConsentementTotal' => $sansConsentement,
+            'pairsAttribuables' => $pairs->filter(fn (User $p): bool => $p->statut === StatutUtilisateur::Actif)->values(),
             'categories' => CategorieCas::query()->orderBy('ordre')->orderBy('libelle')->get(['id', 'libelle']),
             'violences' => TypeViolence::query()->orderBy('ordre')->orderBy('libelle')->get(['id', 'libelle']),
             'services' => TypeService::query()->orderBy('ordre')->orderBy('libelle')->get(['id', 'libelle']),
             'pairs' => $pairs, 'statuts' => StatutCas::cases(),
-            'filtresActifs' => $this->recherche !== '' || $this->categorie !== '' || $this->violence !== '' || $this->service !== '' || $this->referent !== '' || $this->du !== '' || $this->au !== '' || $this->sansSuivi !== '',
+            'filtresActifs' => $this->recherche !== '' || $this->categorie !== '' || $this->violence !== '' || $this->service !== '' || $this->referent !== '' || $this->du !== '' || $this->au !== '' || $this->sansSuivi !== '' || $this->consentement !== '',
             'peutCreer' => $acteur->can('create', Cas::class),
         ])->layout('layouts.app', ['title' => 'Cas', 'breadcrumb' => [
             ['label' => 'Tableau de bord', 'url' => route('tableau-de-bord')],
@@ -183,8 +227,12 @@ class Index extends Component
             $requete->whereDate('date_faits', '<=', $this->au);
         }
         if ($this->sansSuivi !== '') {
-            $requete->where('statut', '<>', StatutCas::Clos->value)
+            $requete->whereIn('statut', StatutCas::valeursNonFinales())
                 ->whereRaw('coalesce(derniere_activite_le, ouvert_le) < ?', [now()->subDays((int) $this->sansSuivi)->format('Y-m-d H:i:s')]);
+        }
+
+        if ($this->consentement === 'sans') {
+            $requete->where('sans_consentement', true);
         }
 
         $sens = $this->sens === 'asc' ? 'asc' : 'desc';
@@ -212,6 +260,9 @@ class Index extends Component
             if ($this->{$champ} !== '' && (! $date || $date->format('Y-m-d') !== $this->{$champ})) {
                 $this->{$champ} = '';
             }
+        }
+        if (! in_array($this->consentement, ['', 'sans'], true)) {
+            $this->consentement = '';
         }
         if (! in_array($this->sansSuivi, ['', ...self::SANS_SUIVI], true)) {
             $this->sansSuivi = '';

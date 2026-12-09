@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Livewire\Cas;
 
+use App\Actions\Cas\AttribuerCas;
 use App\Actions\Cas\ChangerStatutCas;
 use App\Actions\Cas\EnregistrerSignalement;
 use App\Actions\Cas\GererPiecesCas;
@@ -12,11 +13,14 @@ use App\Actions\Cas\SupprimerCas;
 use App\Actions\Suivi\AjouterSuivi;
 use App\Actions\Suivi\MasquerSuivi;
 use App\Domain\Enums\StatutCas;
+use App\Domain\Enums\StatutUtilisateur;
+use App\Domain\Enums\TrancheAge;
 use App\Domain\Exceptions\ActionCasRefusee;
 use App\Domain\Exceptions\FichierRefuse;
 use App\Domain\Rules\TransitionsStatutCas;
 use App\Livewire\Forms\SuiviForm;
 use App\Models\Cas;
+use App\Models\MotifSansConsentement;
 use App\Models\PieceJointe;
 use App\Models\SuiviCas;
 use App\Models\User;
@@ -24,6 +28,7 @@ use App\Services\Journal\Journal;
 use Illuminate\Contracts\View\View;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
@@ -58,6 +63,8 @@ class Fiche extends Component
         'cas.suivi_rectifie' => 'Suivi rectificatif ajouté',
         'cas.suivi_masque' => 'Suivi masqué',
         'cas.suivi_retabli' => 'Suivi rétabli',
+        'cas.attribue' => 'Cas attribué à un autre pair',
+        'cas.derogation_consentement' => 'Enregistrement sans consentement actif',
         'cas.supprime' => 'Cas supprimé',
         'cas.restaure' => 'Cas restauré',
         'cas.piece_ajoutee' => 'Pièce jointe ajoutée',
@@ -147,11 +154,16 @@ class Fiche extends Component
         $texte = static fn (string $cle): string => is_string($valeurs[$cle] ?? null) ? mb_substr(trim($valeurs[$cle]), 0, 1000) : '';
 
         try {
+            $statut = StatutCas::tryFrom($action);
+            if ($statut !== null && $action !== 'ouvert') {
+                $this->passer($cas, $statut, $acteur, $statut->estFinal() ? $texte('motif') : null);
+
+                return;
+            }
             match ($action) {
-                'en_cours' => $this->passer($cas, StatutCas::EnCours, $acteur, null),
-                'transmis' => $this->passer($cas, StatutCas::Transmis, $acteur, null),
                 'clore' => $this->passer($cas, StatutCas::Clos, $acteur, $texte('motif')),
                 'rouvrir' => $this->rouvrir($cas, $acteur, $texte('motif')),
+                'attribuer' => $this->attribuer($cas, $acteur, $texte('pair'), $texte('motif')),
                 'supprimer' => $this->supprimer($cas, $acteur, mb_substr($texte('motif'), 0, 255)),
                 'restaurer' => $this->restaurer($cas, $acteur),
                 default => abort(422),
@@ -323,9 +335,14 @@ class Fiche extends Component
             'cas' => $cas, 'zone' => $this->zone, 'estAdmin' => $acteur->estAdmin(), 'supprime' => $cas->trashed(),
             'evenements' => self::EVENEMENTS, 'qualifications' => self::QUALIFICATIONS,
             'statutsPossibles' => $this->statutsPossibles($cas, $acteur),
-            'peutModifier' => $acteur->can('update', $cas) && $cas->statut !== StatutCas::Clos,
-            'peutSuivi' => $acteur->can('ajouterSuivi', $cas) && $cas->statut !== StatutCas::Clos,
-            'peutPieces' => $acteur->can('gererPieces', $cas) && $cas->statut !== StatutCas::Clos,
+            'peutModifier' => $acteur->can('update', $cas) && ! $cas->statut->estFinal(),
+            'peutSuivi' => $acteur->can('ajouterSuivi', $cas) && ! $cas->statut->estFinal(),
+            'peutPieces' => $acteur->can('gererPieces', $cas) && ! $cas->statut->estFinal(),
+            'pairsAttribuables' => ! $cas->statut->estFinal() && $acteur->can('attribuer', $cas) ? $this->pairsAttribuables($cas) : collect(),
+            'ageNonPrecise' => $cas->victime->tranche_age === TrancheAge::NonPrecise,
+            'peutAttribuer' => ! $cas->statut->estFinal() && $acteur->can('attribuer', $cas),
+            'peutVoirIdentite' => $acteur->estAdmin() || $cas->victime->pair_referent_id === $acteur->id,
+            'motifsSansConsentement' => $this->dialogueSuivi && ! $cas->victime->consentement_actif ? MotifSansConsentement::query()->actifs()->get(['id', 'libelle']) : collect(),
             'peutMasquer' => $acteur->can('masquerSuivi', $cas),
             'peutSignaler' => $acteur->can('signaler', $cas),
             'consentementActif' => $cas->victime->consentement_actif,
@@ -336,6 +353,7 @@ class Fiche extends Component
         match ($this->onglet) {
             'suivi' => $donnees += $this->donneesSuivi($cas, $donnees['statutsPossibles']),
             'victime' => $donnees['peutVoirVictime'] = ! $cas->victime->trashed() && $acteur->can('view', $cas->victime),
+            'resume' => $donnees += $this->donneesResume($cas, $acteur),
             'pieces' => $donnees['pieces'] = $cas->piecesJointes()->with('ajoutePar:id,prenom,nom')->latest('id')->get(),
             'historique' => $donnees['activites'] = Activity::query()->with('causer')
                 ->where('subject_type', $cas->getMorphClass())->where('subject_id', $cas->id)
@@ -365,12 +383,13 @@ class Fiche extends Component
         return [
             'suivis' => $cas->suivis()->reorder()->with(['auteur:id,prenom,nom', 'rectifie:id,ulid,date_suivi'])->latest('date_suivi')->latest('id')->paginate(15),
             'rectifies' => SuiviCas::query()->where('cas_id', $cas->id)->whereNotNull('rectifie_suivi_id')->pluck('rectifie_suivi_id')->all(),
-            'statutsSuivi' => $cas->statut === StatutCas::Clos ? [] : array_values(array_map(fn (array $b) => $b['vers'], array_filter($statutsPossibles, fn (array $b) => $b['cle'] !== 'rouvrir'))),
+            'statutsSuivi' => $cas->statut->estFinal() ? [] : array_values(array_map(fn (array $b) => $b['vers'], array_filter($statutsPossibles, fn (array $b) => $b['cle'] !== 'rouvrir'))),
         ];
     }
 
     /**
-     * Boutons de changement de statut proposés à l'utilisateur (transitions permises ET droits).
+     * Boutons de changement de statut proposés à l'utilisateur (transitions permises ET droits). Un pair ne voit pas les statuts
+     * finaux tant que l'âge de la personne n'est pas précisé (un administrateur le peut, avec motif).
      *
      * @return list<array{cle: string, vers: StatutCas, libelle: string, motif: bool}>
      */
@@ -384,26 +403,64 @@ class Fiche extends Component
             $reouverture = TransitionsStatutCas::estReouverture($cas->statut, $vers);
             $permis = match (true) {
                 $reouverture => $acteur->can('rouvrir', $cas),
-                $vers === StatutCas::Clos => $acteur->can('clore', $cas),
+                $vers->estFinal() => $acteur->can('clore', $cas),
                 default => $acteur->can('changerStatut', $cas),
             };
-            if (! $permis) {
+            if (! $permis || ($vers->estFinal() && ! $acteur->estAdmin() && $cas->victime->tranche_age === TrancheAge::NonPrecise)) {
                 continue;
             }
             $boutons[] = [
                 'cle' => $reouverture ? 'rouvrir' : ($vers === StatutCas::Clos ? 'clore' : $vers->value),
                 'vers' => $vers,
-                'libelle' => match (true) {
-                    $reouverture => 'Rouvrir le cas',
-                    $vers === StatutCas::Clos => 'Clore le cas',
-                    $vers === StatutCas::EnCours => 'Passer en cours',
-                    default => 'Marquer comme transmis',
-                },
+                'libelle' => $reouverture ? 'Rouvrir le cas' : $vers->libelleAction(),
                 'motif' => TransitionsStatutCas::motifObligatoire($cas->statut, $vers),
             ];
         }
 
         return $boutons;
+    }
+
+    /**
+     * Onglet Résumé : historique d'attribution et justifications de consentement, réservés aux administrateurs.
+     *
+     * @return array<string, mixed>
+     */
+    private function donneesResume(Cas $cas, User $acteur): array
+    {
+        if (! $acteur->estAdmin()) {
+            return [];
+        }
+
+        return [
+            'attributions' => $cas->attributions()->reorder()->with(['dePair:id,prenom,nom', 'versPair:id,prenom,nom', 'attribuePar:id,prenom,nom'])->latest('id')->get(),
+            'derogations' => $cas->derogations()->reorder()->with(['motif:id,libelle', 'auteur:id,prenom,nom'])->latest('id')->get(),
+        ];
+    }
+
+    /**
+     * Pairs actifs pouvant recevoir ce cas (formation « mineurs » exigée si la personne est mineure), autre que le responsable actuel.
+     *
+     * @return Collection<int, User>
+     */
+    private function pairsAttribuables(Cas $cas): Collection
+    {
+        $requete = User::query()->pairs()->where('statut', StatutUtilisateur::Actif->value)->where('id', '!=', $cas->pair_responsable_id)->orderBy('nom')->orderBy('prenom');
+        if ($cas->victime->estMineur()) {
+            $requete->whereNotNull('formation_mineurs_validee_le');
+        }
+
+        return $requete->limit(300)->get(['id', 'ulid', 'prenom', 'nom', 'ville']);
+    }
+
+    private function attribuer(Cas $cas, User $acteur, string $pairUlid, string $motif): void
+    {
+        $this->authorize('attribuer', $cas);
+        $cible = User::query()->pairs()->where('ulid', $pairUlid)->first();
+        if ($cible === null) {
+            throw ActionCasRefusee::cibleAttributionInvalide();
+        }
+        app(AttribuerCas::class)->handle($cas, $cible, $motif, $acteur);
+        $this->dispatch('toast', type: 'success', message: 'Le cas a été attribué.');
     }
 
     private function passer(Cas $cas, StatutCas $vers, User $acteur, ?string $motif): void

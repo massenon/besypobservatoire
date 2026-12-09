@@ -37,6 +37,7 @@ use Illuminate\Support\Carbon;
  * @property ?string $heure_faits
  * @property ?string $lieu
  * @property bool $danger_imminent
+ * @property bool $sans_consentement
  * @property string $recit
  * @property ?string $mesures_protection
  * @property ?array<string, mixed> $signalement
@@ -58,7 +59,7 @@ class Cas extends Model
 
     protected $table = 'cas';
 
-    protected $attributes = ['statut' => 'ouvert', 'priorite' => 'normale', 'danger_imminent' => false];
+    protected $attributes = ['statut' => 'ouvert', 'priorite' => 'normale', 'danger_imminent' => false, 'sans_consentement' => false];
 
     protected static function booted(): void
     {
@@ -75,6 +76,7 @@ class Cas extends Model
             'mesures_protection' => 'encrypted',
             'signalement' => 'encrypted:array',
             'danger_imminent' => 'boolean',
+            'sans_consentement' => 'boolean',
             'statut' => StatutCas::class,
             'priorite' => PrioriteCas::class,
             'date_faits' => 'date',
@@ -118,6 +120,18 @@ class Cas extends Model
     public function suivis(): HasMany
     {
         return $this->hasMany(SuiviCas::class, 'cas_id')->orderBy('date_suivi')->orderBy('id');
+    }
+
+    /** @return HasMany<DerogationConsentement, $this> */
+    public function derogations(): HasMany
+    {
+        return $this->hasMany(DerogationConsentement::class, 'cas_id')->orderBy('created_at')->orderBy('id');
+    }
+
+    /** @return HasMany<AttributionCas, $this> */
+    public function attributions(): HasMany
+    {
+        return $this->hasMany(AttributionCas::class, 'cas_id')->orderBy('created_at')->orderBy('id');
     }
 
     /** @return HasMany<Conversation, $this> */
