@@ -95,7 +95,7 @@ Route::middleware(['auth', 'verified', 'active', '2fa.required'])->group(functio
     });
 
     Route::middleware('role:admin|super_admin')->prefix('admin')->name('admin.')->group(function () {
-        Route::view('/tableau-de-bord', 'pages.admin.tableau-de-bord')->name('tableau-de-bord');
+        Route::get('/tableau-de-bord', TableauDeBord::class)->middleware('permission:tableau_bord.voir')->name('tableau-de-bord');
         Route::get('/pairs', PairsIndex::class)->middleware('permission:pairs.voir')->name('pairs.index');
         Route::get('/pairs/nouveau', FormulairePair::class)->middleware('permission:pairs.creer')->name('pairs.creer');
         Route::get('/pairs/{pair}/modifier', FormulairePair::class)->middleware('permission:pairs.modifier')->name('pairs.modifier');

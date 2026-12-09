@@ -2,7 +2,7 @@
 
 > **Mise à jour 2026-12-07** : identifiants publics = ULID (colonne `ulid`) ; statuts de cas `ouvert / en_cours / transmis / clos` ; pas de mode sombre. Voir [DECISIONS.md](DECISIONS.md).
 
-Règles communes : chaque KPI = **définition**, **formule**, **source**, **cible du clic** ; calculé par requête agrégée (`COUNT`/`SUM` indexés, pas de `->get()->count()`), mis en cache 60 s (`Cache::remember` clé `kpi:{zone}:{user}:{nom}`) et **invalidé** par les événements d'écriture. Respect de la portée (pair = ses données). Nombre formaté `fr` (`1 234`), variation vs période précédente avec flèche + texte. Aucune donnée nominative. Carte KPI = lien `<a>` dont le nom accessible contient libellé et valeur.
+Règles communes : chaque KPI = **définition**, **formule**, **source**, **cible du clic** ; calculé par requête agrégée (`COUNT`/`SUM` indexés, pas de `->get()->count()`), **non mis en cache** (décision D-62 de la phase 8 : mesures sur 60 000 cas ; un compteur doit toujours égaler sa liste). Respect de la portée (pair = ses données). Nombre formaté `fr` (`1 234`), variation vs période précédente avec flèche + texte. Aucune donnée nominative. Carte KPI = lien `<a>` dont le nom accessible contient libellé et valeur.
 
 ## 1. Tableau de bord ADMIN (`admin.tableau-bord`)
 | KPI | Définition | Formule | Source | Clic |

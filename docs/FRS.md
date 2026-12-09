@@ -260,7 +260,7 @@ Bloc d'accueil (« Bonjour {prénom} »), 6 KPIs cliquables (victimes, cas ouver
 ### SCR-DSH-02 Tableau de bord pair (`/pair`)
 KPIs : mes victimes, mes cas ouverts/en cours, suivis ce mois ; liste « Mes cas à relancer » ; derniers suivis ; bouton principal « Déclarer un cas ».
 
-Règles : compteurs identiques aux listes (mêmes requêtes de portée), cache 60 s, chargement différé des graphiques, états de chargement par squelette, états vides explicites.
+Règles : compteurs identiques aux listes (mêmes requêtes de portée), **sans cache** (D-62 : mesures, index sur mesure, bouton « Actualiser » et heure de calcul), chargement différé des graphiques avec tableau équivalent, états vides explicites. Les deux tableaux de bord sont servis par la même route `/tableau-de-bord` (et `/admin/tableau-de-bord`) selon le rôle ; le contenu retenu est décrit en D-64. SCR-DSH-03 (EX-DSH-05, Could) : recherche globale, touche « / » (D-65).
 
 ---
 

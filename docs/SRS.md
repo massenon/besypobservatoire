@@ -216,7 +216,7 @@ Chaque exigence a un identifiant stable, une priorité (MoSCoW), la source (BM/R
 | EX-DSH-01 | Tableau de bord admin : victimes, cas, pairs, suivis, cas par statut, évolution mensuelle. | Should | BM-012 | Compteurs = listes. |
 | EX-DSH-02 | Tableau de bord pair : mes victimes, mes cas par statut, derniers suivis. | Should | BM-012 | Périmètre pair. |
 | EX-DSH-03 | Graphiques (Chart.js en import dynamique) accessibles (tableau alternatif). | Should | FSE-A10 | Données lisibles en table. |
-| EX-DSH-04 | Cache court (60 s) des agrégats, invalidé sur écriture. | Should | ARC perf | Compteurs frais < 60 s. |
+| EX-DSH-04 | Agrégats rapides et frais : aucun cache (D-62, mesures à l'appui), index couvrants, requêtes agrégées. | Should | ARC perf | Compteurs = listes à l'instant ; 14 requêtes au plus. |
 | EX-DSH-05 | Recherche globale, raccourci « / ». | Could | — | Résultats limités au périmètre. |
 
 ### 5.8 Journal, paramètres, PWA, conformité (EX-JRN, EX-PAR, EX-PWA, EX-CNF)

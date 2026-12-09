@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
-use App\Domain\Enums\StatutCas;
 use App\Domain\Enums\StatutUtilisateur;
 use App\Models\Cas;
 use App\Models\User;
@@ -28,11 +27,9 @@ final class RappelerCasSansSuivi extends Command
     {
         $jours = max(1, (int) ($this->option('jours') ?: config('besypo.notifications.rappel_cas_jours', 30)));
         $intervalle = max(1, (int) config('besypo.notifications.rappel_intervalle_jours', 7));
-        $limite = now()->subDays($jours)->format('Y-m-d H:i:s');
         $limiteRappel = now()->subDays($intervalle)->format('Y-m-d H:i:s');
 
-        $cas = Cas::query()->whereIn('statut', StatutCas::valeursNonFinales())
-            ->whereRaw('coalesce(derniere_activite_le, ouvert_le) < ?', [$limite])
+        $cas = Cas::query()->sansActiviteDepuis($jours)
             ->where(fn ($q) => $q->whereNull('dernier_rappel_le')->orWhere('dernier_rappel_le', '<', $limiteRappel))
             ->get(['id', 'pair_responsable_id']);
 

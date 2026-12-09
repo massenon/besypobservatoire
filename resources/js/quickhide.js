@@ -17,6 +17,8 @@ function masquer() {
         return;
     }
     enCours = true;
+    // Une fenêtre modale reste visible au premier plan : on les ferme avant de masquer.
+    document.querySelectorAll('dialog[open]').forEach((d) => d.close());
     document.title = 'Document';
     neutre.hidden = false;
     if (racine) {

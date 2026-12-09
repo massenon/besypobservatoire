@@ -22,7 +22,7 @@ DB::statement('SET FOREIGN_KEY_CHECKS=0');
 foreach (PieceJointe::withTrashed()->get() as $p) {
     Storage::disk('local')->delete($p->chemin);
 }
-foreach (['jobs', 'failed_jobs', 'messages', 'conversation_participants', 'conversations', 'preferences_notifications', 'pieces_jointes', 'attributions_cas', 'derogations_consentement', 'suivis_cas', 'cas_types_service', 'consentements', 'cas', 'victimes', 'textes_consentement', 'demandes_acces', 'invitations'] as $t) {
+foreach (['jobs', 'failed_jobs', 'messages', 'conversation_participants', 'conversations', 'preferences_notifications', 'pieces_jointes', 'attributions_cas', 'derogations_consentement', 'suivis_cas', 'cas_types_service', 'consentements', 'cas', 'victimes', 'textes_consentement', 'demandes_acces', 'demandes_droits', 'invitations'] as $t) {
     DB::table($t)->delete();
 }
 $ids = DB::table('users')->where('email', 'like', '%.invalid')->pluck('id');

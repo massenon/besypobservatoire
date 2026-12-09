@@ -40,7 +40,7 @@ class Index extends Component
 
     private const PAR_PAGE = 25;
 
-    public const SANS_SUIVI = ['7', '15', '30', '60'];
+    public const SANS_SUIVI = Cas::SANS_SUIVI_JOURS;
 
     #[Locked]
     public string $zone = 'pair';
@@ -177,12 +177,9 @@ class Index extends Component
         /** @var LengthAwarePaginator<int, Cas> $cas */
         $cas = $this->requete($acteur)->paginate(self::PAR_PAGE);
 
-        $limite = now()->subDays(30)->format('Y-m-d H:i:s');
         // Décompte par statut (les huit statuts comptent dans les statistiques) et cas à relancer (statuts non finaux seulement).
         $parStatut = Cas::query()->visiblePar($acteur)->toBase()->selectRaw('statut, count(*) as n')->groupBy('statut')->pluck('n', 'statut');
-        $nonFinaux = StatutCas::valeursNonFinales();
-        $aRelancer = Cas::query()->visiblePar($acteur)->whereIn('statut', $nonFinaux)
-            ->whereRaw('coalesce(derniere_activite_le, ouvert_le) < ?', [$limite])->count();
+        $aRelancer = Cas::query()->visiblePar($acteur)->sansActiviteDepuis(30)->count();
         $sansConsentement = Cas::query()->visiblePar($acteur)->where('sans_consentement', true)->count();
         $corbeille = $acteur->estAdmin() ? Cas::onlyTrashed()->visiblePar($acteur)->count() : 0;
 
@@ -241,8 +238,7 @@ class Index extends Component
             $requete->whereDate('date_faits', '<=', $this->au);
         }
         if ($this->sansSuivi !== '') {
-            $requete->whereIn('statut', StatutCas::valeursNonFinales())
-                ->whereRaw('coalesce(derniere_activite_le, ouvert_le) < ?', [now()->subDays((int) $this->sansSuivi)->format('Y-m-d H:i:s')]);
+            $requete->sansActiviteDepuis((int) $this->sansSuivi);
         }
 
         if ($this->consentement === 'sans') {

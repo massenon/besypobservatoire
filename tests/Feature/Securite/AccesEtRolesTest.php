@@ -26,7 +26,7 @@ it('renvoie 404 pour les anciens scripts de suppression et de changement de rôl
 
 it('interdit la zone admin à un pair (403) et l\'ouvre à un admin avec 2FA', function () {
     $this->actingAs(pair())->get('/admin/tableau-de-bord')->assertForbidden();
-    $this->actingAs(admin())->get('/admin/tableau-de-bord')->assertOk()->assertSee('Administration');
+    $this->actingAs(admin())->get('/admin/tableau-de-bord')->assertOk()->assertSee('Bonjour');
 });
 
 it('autorise le super administrateur partout dans la zone admin', function () {

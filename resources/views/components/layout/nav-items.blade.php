@@ -1,11 +1,8 @@
 @php
     $u = auth()->user();
     $liens = [
-        ['route' => 'tableau-de-bord', 'label' => 'Tableau de bord', 'icon' => 'home', 'pattern' => 'tableau-de-bord'],
+        ['route' => 'tableau-de-bord', 'label' => 'Tableau de bord', 'icon' => 'home', 'pattern' => '*tableau-de-bord'],
     ];
-    if ($u?->estAdmin()) {
-        $liens[] = ['route' => 'admin.tableau-de-bord', 'label' => 'Administration', 'icon' => 'shield', 'pattern' => 'admin.tableau-de-bord'];
-    }
     $enAttente = 0;
     if ($u?->can('pairs.approuver')) {
         $enAttente = \App\Models\DemandeAcces::enAttente()->count();

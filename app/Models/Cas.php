@@ -160,4 +160,19 @@ class Cas extends Model
             $requete->whereDoesntHave('victime', fn (Builder $q) => $q->whereIn('tranche_age', Victime::tranchesMineures()));
         }
     }
+
+    /** Seuils (en jours) proposés par le filtre « sans suivi » de la liste ; le tableau de bord n'en utilise que ceux-là pour que son lien donne le même nombre. */
+    public const SANS_SUIVI_JOURS = ['7', '15', '30', '60'];
+
+    /**
+     * Cas non terminés sans activité (suivi ou ouverture) depuis plus de `$jours` jours : définition UNIQUE de « cas à relancer »,
+     * partagée par la liste (filtre « sans suivi »), le tableau de bord et ses compteurs.
+     *
+     * @param  Builder<Cas>  $requete
+     */
+    public function scopeSansActiviteDepuis(Builder $requete, int $jours): void
+    {
+        $requete->whereIn('statut', StatutCas::valeursNonFinales())
+            ->whereRaw('coalesce(derniere_activite_le, ouvert_le) < ?', [now()->subDays($jours)->format('Y-m-d H:i:s')]);
+    }
 }

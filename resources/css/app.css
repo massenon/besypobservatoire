@@ -711,3 +711,66 @@
     .rap-canvas { position: relative; height: 260px; }
     @media (min-width: 1024px) { .rap-canvas { height: 300px; } }
 }
+
+@layer components {
+    /* Tableau de bord (phase 8) */
+    .dsh-colonnes { display: grid; gap: var(--gn-space-4); grid-template-columns: minmax(0, 1fr); }
+    @media (min-width: 1024px) { .dsh-colonnes { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+    .dsh-liste { list-style: none; margin: var(--gn-space-3) 0; padding: 0; display: grid; gap: var(--gn-space-2); }
+    .dsh-liste li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gn-space-2) var(--gn-space-4); padding: var(--gn-space-2) 0; border-bottom: 1px solid var(--gn-border); }
+    .dsh-liste li:last-child { border-bottom: 0; }
+    .dsh-liste .pair-nom { display: inline; min-width: 9rem; }
+    .dsh-statuts { list-style: none; margin: 0 0 var(--gn-space-3); padding: 0; display: grid; gap: var(--gn-space-1); }
+    .dsh-statuts a { display: grid; grid-template-columns: minmax(8.5rem, 10rem) minmax(0, 1fr) 3.5rem; align-items: center; gap: var(--gn-space-3); min-height: 44px; padding: 0 var(--gn-space-2); border-radius: var(--gn-radius-md); text-decoration: none; color: var(--gn-text); }
+    .dsh-statuts a:hover { background: var(--gn-bg-soft); }
+    .dsh-barre { display: block; height: 10px; border-radius: var(--gn-radius-pill); background: var(--gn-bg-soft); overflow: hidden; }
+    .dsh-barre > span { display: block; height: 100%; background: var(--gn-primary); border-radius: var(--gn-radius-pill); }
+    .dsh-n { text-align: right; font: 800 var(--gn-fs-md) var(--gn-font-head); }
+    .dsh-graphique { border: 0; padding: 0; margin: 0 0 var(--gn-space-3); }
+    .dsh-details { margin: 0 0 var(--gn-space-3); }
+    .dsh-details summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 700; color: var(--gn-primary); }
+    .bp-alert + .bp-alert { margin-top: var(--gn-space-3); }
+    .kpi .bp-hint { display: block; margin: 0.25rem 0 0; }
+}
+
+@layer components {
+    .bp-dialog-recherche { width: min(640px, calc(100vw - 32px)); }
+    .rg-titre { font-size: var(--gn-fs-sm); color: var(--gn-text-muted); text-transform: none; margin: 0; }
+}
+
+@layer components {
+    /* Barre du haut sur petit écran : le bouton « Rechercher » s'ajoute aux actions, on libère la place (aucun débordement à 390 px et 360 px). */
+    @media (max-width: 479px) {
+        .app-topbar { padding: 0 var(--gn-space-2); gap: var(--gn-space-2); }
+        .app-topbar .topbar-actions { gap: var(--gn-space-1); }
+        .brand-mobile-texte { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    }
+    @media (max-width: 374px) {
+        .icon-btn.quick-hide > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    }
+}
+
+@layer components {
+    /* Largeurs de barre par paliers de 5 % : la CSP interdit les attributs style en ligne. */
+    .dsh-p-0 { width: 0%; }
+    .dsh-p-5 { width: 5%; }
+    .dsh-p-10 { width: 10%; }
+    .dsh-p-15 { width: 15%; }
+    .dsh-p-20 { width: 20%; }
+    .dsh-p-25 { width: 25%; }
+    .dsh-p-30 { width: 30%; }
+    .dsh-p-35 { width: 35%; }
+    .dsh-p-40 { width: 40%; }
+    .dsh-p-45 { width: 45%; }
+    .dsh-p-50 { width: 50%; }
+    .dsh-p-55 { width: 55%; }
+    .dsh-p-60 { width: 60%; }
+    .dsh-p-65 { width: 65%; }
+    .dsh-p-70 { width: 70%; }
+    .dsh-p-75 { width: 75%; }
+    .dsh-p-80 { width: 80%; }
+    .dsh-p-85 { width: 85%; }
+    .dsh-p-90 { width: 90%; }
+    .dsh-p-95 { width: 95%; }
+    .dsh-p-100 { width: 100%; }
+}
