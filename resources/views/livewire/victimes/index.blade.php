@@ -1,6 +1,9 @@
 <div>
     <x-ui.page-header :titre="$zone === 'admin' ? 'Victimes' : 'Mes victimes'" sousTitre="Personnes accompagnées. Les noms ne sont jamais utilisés comme identifiant : chaque fiche porte un code anonyme.">
         <x-slot:actions>
+            @if ($peutExporter)
+                <x-ui.confirm-btn :config="$configExport" class="bp-btn-secondary" data-testid="exporter-liste"><x-ui.icon name="download" /> Exporter</x-ui.confirm-btn>
+            @endif
             @if ($peutCreer)
                 <a class="bp-btn bp-btn-primary" href="{{ route($zone.'.victimes.creer') }}" wire:navigate>Enregistrer une victime</a>
             @endif

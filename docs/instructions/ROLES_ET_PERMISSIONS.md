@@ -27,8 +27,8 @@ Modules : `tableau_bord`, `pairs`, `victimes`, `cas`, `suivis`, `referentiels` (
 | cas | S A P* | S A P* | S A P (sans consentement actif : avec justification, D-46) | S A P* (tant que le statut n'est pas final) | S A | S A | attribuer (D-45, écran sur la fiche et en lot) : S A ; terminer (clos, perdu de vue, abandonné) : A S P* (un pair ne termine pas un cas d'âge non précisé, D-47) ; rouvrir : S A |
 | suivis | S A P* | S A P* | S A P* | S A P* (auteur, 24 h) | S A | - | - |
 | referentiels | S A P (lecture) | idem | S A | S A | S A (si non utilisé) | - | - |
-| rapports | S A | S A | - | - | - | S A | pair : ses propres stats via tableau de bord seulement |
-| exports | - | - | - | - | - | S A (permission `exports.exporter`) | journalisé |
+| rapports | S A P* | S A P* | - | - | - | S A | pair (D-56) : rapports de SES cas seulement (`/pair/rapports`), effectifs inférieurs au seuil masqués (D-57), jamais d'export |
+| exports | - | - | - | - | - | S A (permission `exports.exporter`, + permission du module : `rapports.exporter`, `cas.exporter`, `victimes.exporter`, `pairs.exporter`) | mot de passe confirmé, journalisé, URL signée à usage unique (D-59) ; `victimes.exporter_donnees_sensibles` : S seulement |
 | chat (interne au personnel) | S A P* | S A P* | S A P | - | - | - | jamais avec la victime |
 | notifications | tous (les siennes) | tous | - | marquer lu : tous | supprimer : tous (les siennes) | - | - |
 | journal | S A (A : sans données sensibles) | S A | - | - | purge : S | S | - |

@@ -69,7 +69,7 @@ class RolesAndPermissionsSeeder extends Seeder
         'referentiels.modifier' => [self::S, self::A],
         'referentiels.supprimer' => [self::S, self::A],
 
-        'rapports.voir' => [self::S, self::A],
+        'rapports.voir' => [self::S, self::A, self::P], // le pair ne voit que SES cas, effectifs < seuil masqués (RG-033)
         'rapports.exporter' => [self::S, self::A],
         'exports.exporter' => [self::S, self::A],
 

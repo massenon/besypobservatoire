@@ -21,3 +21,6 @@ Schedule::command('queue:prune-failed --hours=168')->daily();
 Schedule::command('besypo:rappeler-cas-sans-suivi')->dailyAt('07:30')->withoutOverlapping(30);
 Schedule::command('besypo:resume-quotidien')->dailyAt('08:00')->withoutOverlapping(30);
 Schedule::command('besypo:purger-notifications')->dailyAt('03:15')->withoutOverlapping(30);
+
+// Phase 7 : suppression des fichiers d'export expirés (24 h). La trace de chaque export reste dans le journal.
+Schedule::command('besypo:purger-exports')->hourly()->withoutOverlapping(30);

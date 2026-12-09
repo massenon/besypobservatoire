@@ -1,4 +1,10 @@
 {
+  "node_modules/chart.js/auto/auto.js": {
+    "file": "assets/auto-CanQEfaj.js",
+    "name": "auto",
+    "src": "node_modules/chart.js/auto/auto.js",
+    "isDynamicEntry": true
+  },
   "node_modules/sweetalert2/dist/sweetalert2.esm.js": {
     "file": "assets/sweetalert2.esm-tEijaF99.js",
     "name": "sweetalert2.esm",
@@ -6,7 +12,7 @@
     "isDynamicEntry": true
   },
   "resources/css/app.css": {
-    "file": "assets/app-CYdw1JIp.css",
+    "file": "assets/app-CxX3jEU7.css",
     "name": "app",
     "names": [
       "app.css"
@@ -27,12 +33,13 @@
     "src": "resources/fonts/Montserrat-latin-normal.woff2"
   },
   "resources/js/app.js": {
-    "file": "assets/app-DMlaWRlU.js",
+    "file": "assets/app-B8JQOo-k.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
     "dynamicImports": [
-      "node_modules/sweetalert2/dist/sweetalert2.esm.js"
+      "node_modules/sweetalert2/dist/sweetalert2.esm.js",
+      "node_modules/chart.js/auto/auto.js"
     ]
   }
 }

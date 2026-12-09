@@ -9,12 +9,15 @@ use App\Actions\Cas\SupprimerCas;
 use App\Domain\Enums\StatutCas;
 use App\Domain\Enums\StatutUtilisateur;
 use App\Domain\Exceptions\ActionCasRefusee;
+use App\Livewire\Concerns\AvecExportListe;
 use App\Livewire\Concerns\AvecTableauServeur;
 use App\Models\Cas;
 use App\Models\CategorieCas;
 use App\Models\TypeService;
 use App\Models\TypeViolence;
 use App\Models\User;
+use App\Services\Exports\SourceExport;
+use App\Services\Exports\SourceListeCas;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
@@ -33,7 +36,7 @@ use Livewire\Component;
 #[Title('Cas')]
 class Index extends Component
 {
-    use AuthorizesRequests, AvecTableauServeur;
+    use AuthorizesRequests, AvecExportListe, AvecTableauServeur;
 
     private const PAR_PAGE = 25;
 
@@ -157,6 +160,16 @@ class Index extends Component
         $this->dispatch('toast', type: 'success', message: count($liste) > 1 ? count($liste).' cas ont été attribués.' : 'Le cas a été attribué.');
     }
 
+    protected function permissionExport(): string
+    {
+        return 'cas.exporter';
+    }
+
+    protected function sourceExport(User $acteur, bool $sensibles): SourceExport
+    {
+        return new SourceListeCas($acteur);
+    }
+
     public function render(): View
     {
         $this->normaliser();
@@ -178,6 +191,7 @@ class Index extends Component
             : collect();
 
         return view('livewire.cas.index', [
+            'configExport' => $this->configExport($this->acteurExport()), 'peutExporter' => $this->acteurExport()->can('cas.exporter') && $this->acteurExport()->can('exports.exporter'),
             'cas' => $cas, 'zone' => $this->zone, 'estAdmin' => $acteur->estAdmin(), 'corbeille' => $corbeille,
             'parStatut' => $parStatut, 'aRelancer' => $aRelancer, 'sansConsentementTotal' => $sansConsentement,
             'pairsAttribuables' => $pairs->filter(fn (User $p): bool => $p->statut === StatutUtilisateur::Actif)->values(),

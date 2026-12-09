@@ -26,7 +26,7 @@ use Illuminate\Support\Facades\Hash;
 use Livewire\Features\SupportTesting\Testable;
 use Tests\TestCase;
 
-pest()->extend(TestCase::class)->use(RefreshDatabase::class)->in('Feature');
+pest()->extend(TestCase::class)->use(RefreshDatabase::class)->in('Feature', 'Parity');
 pest()->extend(TestCase::class)->in('Architecture', 'Unit');
 
 /** Mot de passe de test (jamais un identifiant réel). */

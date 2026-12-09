@@ -9,10 +9,13 @@ use App\Actions\Pairs\ReaffecterDossiersPair;
 use App\Domain\Enums\StatutCas;
 use App\Domain\Enums\StatutUtilisateur;
 use App\Domain\Exceptions\ActionPairRefusee;
+use App\Livewire\Concerns\AvecExportListe;
 use App\Livewire\Concerns\AvecTableauServeur;
 use App\Models\Cas;
 use App\Models\User;
 use App\Models\Victime;
+use App\Services\Exports\SourceExport;
+use App\Services\Exports\SourceListePairs;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
@@ -30,7 +33,7 @@ use Livewire\Component;
 #[Title('Pairs éducateurs')]
 class Index extends Component
 {
-    use AuthorizesRequests, AvecTableauServeur;
+    use AuthorizesRequests, AvecExportListe, AvecTableauServeur;
 
     private const ONGLETS = ['actif', 'en_attente', 'suspendu', 'archive'];
 
@@ -202,6 +205,16 @@ class Index extends Component
         $this->annuler();
     }
 
+    protected function permissionExport(): string
+    {
+        return 'pairs.exporter';
+    }
+
+    protected function sourceExport(User $acteur, bool $sensibles): SourceExport
+    {
+        return new SourceListePairs;
+    }
+
     public function render(): View
     {
         $this->normaliser();
@@ -226,6 +239,7 @@ class Index extends Component
         }
 
         return view('livewire.admin.pairs.index', [
+            'configExport' => $this->configExport($this->acteurExport()), 'peutExporter' => $this->acteurExport()->can('pairs.exporter') && $this->acteurExport()->can('exports.exporter'),
             'pairs' => $pairs,
             'compteurs' => $compteurs,
             'villes' => $villes,

@@ -351,6 +351,10 @@ Pivot `cas_types_service` : `cas_id` FK CASCADE, `type_service_id` FK RESTRICT, 
 - `suivis_cas` et `messages` : en ajout seul (garde au niveau du modèle, valable aussi pour un super administrateur). Contraintes CHECK : MySQL uniquement.
 - Seuils d'âge : paramètres `victimes.age_majorite` (18) et `victimes.age_jeune_enfant` (15), valeurs PROVISOIRES à fixer par le juriste.
 
+### 4.15 Écarts de la phase 7 (rapports et exports)
+- `exports` (créée en phase 2, migration 17) : migration `2026_12_12_000001` ajoute les index `exports_expire_le_idx` (purge horaire) et `exports_user_created_idx` (`user_id`, `created_at`). Colonnes inchangées : `rapport` contient `rapport.<onglet>` (`rapport.general`, `rapport.mois-sexe`, `rapport.pair`, `rapport.violence`, `rapport.categorie`, `rapport.service`) ou `liste.cas`, `liste.victimes`, `liste.pairs` ; `filtres` ne contient jamais de donnée personnelle (année, mois, dates, ULID de pair, identifiants de référentiel, drapeau `donnees_sensibles`) ; `chemin` est remis à NULL après le téléchargement ou l'expiration ; la ligne est conservée (trace).
+- Aucune table de synthèse : les rapports sont des agrégats SQL à la demande (ADR-043). Index utilisés : `cas(date_faits)`, `cas(pair_responsable_id)`, `victimes(pair_referent_id, created_at)`.
+
 ## 5. Chiffrement et empreintes
 
 | Champ | Table | Protection | Recherche |

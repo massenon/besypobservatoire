@@ -22,6 +22,10 @@
         $zoneCas = $u->estAdmin() ? 'admin' : 'pair';
         $liens[] = ['route' => $zoneCas.'.cas.index', 'label' => $u->estAdmin() ? 'Cas' : 'Mes cas', 'icon' => 'folder', 'pattern' => $zoneCas.'.cas.*'];
     }
+    if ($u?->can('rapports.voir')) {
+        $zoneRap = $u->estAdmin() ? 'admin' : 'pair';
+        $liens[] = ['route' => $zoneRap.'.rapports.index', 'label' => 'Rapports', 'icon' => 'chart', 'pattern' => $zoneRap.'.rapports.*'];
+    }
     $nbMessages = 0;
     if ($u?->can('chat.voir')) {
         $nbMessages = app(\App\Services\Messagerie\CompteursNavigation::class)->messagesNonLus($u);

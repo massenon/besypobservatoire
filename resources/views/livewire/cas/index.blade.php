@@ -6,6 +6,9 @@
 <div>
     <x-ui.page-header :titre="$zone === 'admin' ? 'Cas' : 'Mes cas'" sousTitre="Dossiers de violence déclarés. Chaque cas porte un numéro anonyme ; le récit n'est jamais affiché dans la liste.">
         <x-slot:actions>
+            @if ($peutExporter)
+                <x-ui.confirm-btn :config="$configExport" class="bp-btn-secondary" data-testid="exporter-liste"><x-ui.icon name="download" /> Exporter</x-ui.confirm-btn>
+            @endif
             @if ($peutCreer)
                 <a class="bp-btn bp-btn-primary" href="{{ route($zone.'.cas.creer') }}" wire:navigate>Déclarer un cas</a>
             @endif

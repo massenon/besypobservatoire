@@ -7,9 +7,12 @@ namespace App\Livewire\Victimes;
 use App\Actions\Victimes\SupprimerVictime;
 use App\Domain\Enums\StatutUtilisateur;
 use App\Domain\Exceptions\ActionVictimeRefusee;
+use App\Livewire\Concerns\AvecExportListe;
 use App\Livewire\Concerns\AvecTableauServeur;
 use App\Models\User;
 use App\Models\Victime;
+use App\Services\Exports\SourceExport;
+use App\Services\Exports\SourceListeVictimes;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
@@ -28,7 +31,7 @@ use Livewire\Component;
 #[Title('Personnes accompagnées')]
 class Index extends Component
 {
-    use AuthorizesRequests, AvecTableauServeur;
+    use AuthorizesRequests, AvecExportListe, AvecTableauServeur;
 
     private const PAR_PAGE = 25;
 
@@ -96,6 +99,16 @@ class Index extends Component
         }
     }
 
+    protected function permissionExport(): string
+    {
+        return 'victimes.exporter';
+    }
+
+    protected function sourceExport(User $acteur, bool $sensibles): SourceExport
+    {
+        return new SourceListeVictimes($acteur, $sensibles);
+    }
+
     public function render(): View
     {
         $this->normaliser();
@@ -114,6 +127,7 @@ class Index extends Component
             : collect();
 
         return view('livewire.victimes.index', [
+            'configExport' => $this->configExport($this->acteurExport()), 'peutExporter' => $this->acteurExport()->can('victimes.exporter') && $this->acteurExport()->can('exports.exporter'),
             'victimes' => $victimes, 'total' => $total, 'avecConsentement' => $avec, 'sansConsentement' => $total - $avec, 'corbeille' => $corbeille,
             'pairs' => $pairs, 'estAdmin' => $acteur->estAdmin(),
             'filtresActifs' => $this->recherche !== '' || $this->referent !== '' || $this->consentement !== '',

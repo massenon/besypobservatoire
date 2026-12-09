@@ -701,3 +701,13 @@
     .ntf-pastille { flex: none; width: 10px; height: 10px; border-radius: 999px; background: var(--gn-primary); }
     .bp-switch { align-items: center; }
 }
+
+/* Phase 7 : rapports et exports */
+@layer components {
+    .bp-table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .bp-table tfoot th, .bp-table tfoot td { font-weight: 700; background: var(--gn-bg-soft); border-top: 2px solid var(--gn-border); }
+    .bp-table tbody th[scope='row'] { font-weight: 600; }
+    .rap-graphique { margin: 0 0 var(--gn-space-4); padding: var(--gn-space-4); background: var(--gn-surface); border: 1px solid var(--gn-border); border-radius: var(--gn-radius-md); }
+    .rap-canvas { position: relative; height: 260px; }
+    @media (min-width: 1024px) { .rap-canvas { height: 300px; } }
+}

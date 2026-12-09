@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ExportController;
 use App\Http\Controllers\PieceJointeController;
 use App\Http\Controllers\RobotsController;
 use App\Http\Controllers\SessionController;
@@ -21,6 +22,7 @@ use App\Livewire\Messagerie\Index as MessagerieIndex;
 use App\Livewire\Notifications\Centre as CentreNotifications;
 use App\Livewire\Notifications\Preferences as PreferencesNotifications;
 use App\Livewire\Partage\TableauDeBord;
+use App\Livewire\Rapports\Index as RapportsIndex;
 use App\Livewire\Victimes\Fiche as FicheVictime;
 use App\Livewire\Victimes\Formulaire as FormulaireVictime;
 use App\Livewire\Victimes\Index as VictimesIndex;
@@ -76,6 +78,9 @@ Route::middleware(['auth', 'verified', 'active', '2fa.required'])->group(functio
     // Pièces jointes : accès autorisé par Policy, 404 hors périmètre
     Route::get('/pieces-jointes/{ulid}', PieceJointeController::class)->where('ulid', '[0-9A-Za-z]{26}')->middleware('throttle:60,1')->name('pieces.telecharger');
 
+    // Exports : URL signée à courte durée, usage unique, réservée à l'auteur (404 sinon)
+    Route::get('/exports/{ulid}', ExportController::class)->where('ulid', '[0-9A-Za-z]{26}')->middleware(['signed', 'throttle:6,1', 'permission:exports.exporter'])->name('exports.telecharger');
+
     // Victimes : le même écran sert les deux zones (périmètre appliqué par la Policy et le scope `visiblePar`)
     Route::middleware('role:pair')->prefix('pair')->name('pair.')->group(function () {
         Route::get('/victimes', VictimesIndex::class)->middleware('permission:victimes.voir')->name('victimes.index');
@@ -86,6 +91,7 @@ Route::middleware(['auth', 'verified', 'active', '2fa.required'])->group(functio
         Route::get('/cas/nouveau', FormulaireCas::class)->middleware('permission:cas.creer')->name('cas.creer');
         Route::get('/cas/{cas}/modifier', FormulaireCas::class)->where('cas', '[0-9A-Za-z]{26}')->middleware('permission:cas.modifier')->name('cas.modifier');
         Route::get('/cas/{cas}', FicheCas::class)->where('cas', '[0-9A-Za-z]{26}')->middleware('permission:cas.consulter')->name('cas.show');
+        Route::get('/rapports', RapportsIndex::class)->middleware('permission:rapports.voir')->name('rapports.index');
     });
 
     Route::middleware('role:admin|super_admin')->prefix('admin')->name('admin.')->group(function () {
@@ -102,6 +108,7 @@ Route::middleware(['auth', 'verified', 'active', '2fa.required'])->group(functio
         Route::get('/cas/nouveau', FormulaireCas::class)->middleware('permission:cas.creer')->name('cas.creer');
         Route::get('/cas/{cas}/modifier', FormulaireCas::class)->where('cas', '[0-9A-Za-z]{26}')->middleware('permission:cas.modifier')->name('cas.modifier');
         Route::get('/cas/{cas}', FicheCas::class)->where('cas', '[0-9A-Za-z]{26}')->middleware('permission:cas.consulter')->name('cas.show');
+        Route::get('/rapports', RapportsIndex::class)->middleware('permission:rapports.voir')->name('rapports.index');
         Route::get('/messages/archives', ArchivesMessagerie::class)->middleware('permission:chat.archives_consulter')->name('messages.archives');
         Route::get('/messages/archives/{conversation}', ArchivesMessagerie::class)->where('conversation', '[0-9A-Za-z]{26}')->middleware('permission:chat.archives_consulter')->name('messages.archives.show');
         Route::get('/referentiels', ReferentielsIndex::class)->middleware('permission:referentiels.voir')->name('referentiels.index');

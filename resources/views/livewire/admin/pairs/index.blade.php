@@ -1,6 +1,9 @@
 <div>
     <x-ui.page-header titre="Pairs éducateurs" sousTitre="Gérez les comptes des pairs : invitation, suspension, archivage et réaffectation des dossiers.">
         <x-slot:actions>
+            @if ($peutExporter)
+                <x-ui.confirm-btn :config="$configExport" class="bp-btn-secondary" data-testid="exporter-liste"><x-ui.icon name="download" /> Exporter</x-ui.confirm-btn>
+            @endif
             @can('create', \App\Models\User::class)
                 <a class="bp-btn bp-btn-primary" href="{{ route('admin.pairs.creer') }}" wire:navigate>Inviter un pair</a>
             @endcan
