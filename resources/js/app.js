@@ -10,3 +10,4 @@ import './idle-lock.js';
 import './consent.js';
 import './inscription.js';
 import './cas-brouillon.js';
+import './messagerie.js';

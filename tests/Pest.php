@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Actions\Chat\CreerConversationInterne;
 use App\Domain\Enums\DecisionDemande;
 use App\Domain\Enums\MoyenRecueil;
 use App\Domain\Enums\RoleUtilisateur;
@@ -10,6 +11,7 @@ use App\Livewire\Auth\Inscription;
 use App\Models\Cas;
 use App\Models\CategorieCas;
 use App\Models\Consentement;
+use App\Models\Conversation;
 use App\Models\DemandeAcces;
 use App\Models\TexteConsentement;
 use App\Models\TypeService;
@@ -196,4 +198,10 @@ function casPour(User $pair, array $attributs = [], ?Victime $victime = null): C
     $cas->typesService()->sync(servicesCas());
 
     return $cas->fresh();
+}
+
+/** Conversation interne de test entre deux membres du personnel (premier message inclus). */
+function conversationEntre(User $a, User $b, string $sujet = 'Point de suivi'): Conversation
+{
+    return app(CreerConversationInterne::class)->handle($a, $b, $sujet, 'Bonjour, pouvez-vous regarder le dossier de la semaine ?');
 }

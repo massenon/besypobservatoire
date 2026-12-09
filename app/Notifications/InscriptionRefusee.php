@@ -27,7 +27,7 @@ final class InscriptionRefusee extends Notification implements ShouldQueue
         $mail = (new MailMessage)
             ->subject('Votre demande d\'inscription n\'a pas été retenue')
             ->greeting('Bonjour '.$notifiable->prenom.',')
-            ->line('Après examen, votre demande d\'inscription à BESYP Observatoire n\'a pas été retenue.')
+            ->line('Après examen, votre demande d\'inscription à BESYPO Observatoire n\'a pas été retenue.')
             ->line('Motif communiqué par l\'administrateur : '.$this->motif);
 
         if (config('besypo.contact_email')) {

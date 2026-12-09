@@ -73,7 +73,8 @@
     </section>
 
     <div class="tabs" role="tablist" aria-label="Sections du cas">
-        @foreach (['resume' => 'Résumé', 'suivi' => 'Suivi', 'victime' => 'Victime', 'pieces' => 'Pièces jointes', 'historique' => 'Historique'] as $cle => $libelle)
+        @foreach (['resume' => 'Résumé', 'suivi' => 'Suivi', 'messages' => 'Messages', 'victime' => 'Victime', 'pieces' => 'Pièces jointes', 'historique' => 'Historique'] as $cle => $libelle)
+            @continue($cle === 'messages' && ! $peutMessages)
             <button type="button" class="tab-btn" role="tab" id="tab-{{ $cle }}" aria-controls="panneau" aria-selected="{{ $onglet === $cle ? 'true' : 'false' }}" wire:click="choisirOnglet('{{ $cle }}')">{{ $libelle }}</button>
         @endforeach
     </div>
@@ -189,6 +190,10 @@
                 </ol>
                 <x-ui.pagination :pager="$suivis" />
             @endif
+        @elseif ($onglet === 'messages')
+            <h2 class="sr-only">Messages du cas</h2>
+            <p class="bp-hint mb-3">Messagerie interne du personnel qui suit ce cas. Jamais de contact avec la personne accompagnée : n'écrivez ici aucun nom, téléphone ni adresse.</p>
+            <livewire:messagerie.fil :cas="$cas->ulid" :key="'fil-cas-'.$cas->ulid" />
         @elseif ($onglet === 'victime')
             <div class="bp-card bp-card-app">
                 <h2 class="mb-4">La personne accompagnée</h2>

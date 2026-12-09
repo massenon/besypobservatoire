@@ -16,6 +16,7 @@ use App\Models\TypeViolence;
 use App\Models\User;
 use App\Models\Victime;
 use App\Services\Journal\Journal;
+use App\Services\Notifications\AvisCas;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
@@ -110,6 +111,7 @@ final class DeclarerCas
             'mineur' => $courante->estMineur(),
             'sans_consentement' => $justification !== null,
         ]);
+        app(AvisCas::class)->declare($cas, $acteur);
 
         return $cas;
     }

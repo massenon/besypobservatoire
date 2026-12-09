@@ -2,7 +2,7 @@
     <section class="hero on-dark">
         <div class="pub-container hero-grid">
             <div>
-                <p class="gn-eyebrow">BESYP Observatoire</p>
+                <p class="gn-eyebrow">BESYPO Observatoire</p>
                 <h1>Observatoire <span class="gn-gradient-text">BESYP</span></h1>
                 <p>Plateforme sécurisée réservée aux administrateurs et aux pairs éducateurs de BESYP pour accompagner les victimes de violences basées sur le genre, dans le respect de leur confidentialité.</p>
                 <p class="hero-actions">

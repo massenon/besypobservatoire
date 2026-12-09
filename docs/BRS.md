@@ -1,6 +1,6 @@
 # BRS : Business Requirements Specification
 
-Projet **besypo-laravel** : refonte Laravel de l'application legacy « EYA – BESYP Observatoire National ».
+Projet **besypo-laravel** : refonte Laravel de l'application legacy « EYA – BESYPO Observatoire National ».
 Version 1.0 (cadrage), 7 décembre 2026. Statut : à valider par le client (BESYP).
 
 ## Sommaire

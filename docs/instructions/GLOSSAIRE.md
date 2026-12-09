@@ -4,7 +4,7 @@
 | Terme | Définition | Remarque / table |
 |---|---|---|
 | **BESYP** | Bénin Synergies PLUS, association éditrice de l'Observatoire. | Nom légal dans les pages légales. |
-| **EYA** | Nom de l'application legacy (PWA « EYA – BESYP Observatoire National »). | Reprise sous le nom de produit à confirmer. |
+| **EYA** | Nom de l'application legacy (PWA « EYA – BESYPO Observatoire National »). | Reprise sous le nom de produit à confirmer. |
 | **Observatoire** | Dispositif national de recensement et de suivi des cas de violences. | |
 | **Super admin** | Compte technique et de gouvernance : tous droits, gère les admins, la config, l'audit. | Rôle `super_admin`. |
 | **Admin** | Responsable de l'Observatoire : valide les pairs, gère référentiels, victimes, cas, rapports. | Rôle `admin`. |

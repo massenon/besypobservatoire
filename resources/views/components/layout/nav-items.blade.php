@@ -22,6 +22,14 @@
         $zoneCas = $u->estAdmin() ? 'admin' : 'pair';
         $liens[] = ['route' => $zoneCas.'.cas.index', 'label' => $u->estAdmin() ? 'Cas' : 'Mes cas', 'icon' => 'folder', 'pattern' => $zoneCas.'.cas.*'];
     }
+    $nbMessages = 0;
+    if ($u?->can('chat.voir')) {
+        $nbMessages = app(\App\Services\Messagerie\CompteursNavigation::class)->messagesNonLus($u);
+        $liens[] = ['route' => 'messages.index', 'label' => 'Messagerie', 'icon' => 'message', 'pattern' => 'messages.*', 'messages' => true];
+    }
+    if ($u?->can('notifications.voir')) {
+        $liens[] = ['route' => 'notifications.index', 'label' => 'Notifications', 'icon' => 'bell', 'pattern' => 'notifications.*'];
+    }
     if ($u?->estAdmin() && $u->can('referentiels.voir')) {
         $liens[] = ['route' => 'admin.referentiels.index', 'label' => 'Référentiels', 'icon' => 'cog', 'pattern' => 'admin.referentiels.*'];
     }
@@ -36,6 +44,12 @@
            @if (request()->routeIs($lien['pattern'])) aria-current="page" @endif>
             <x-ui.icon :name="$lien['icon']" />
             <span class="nav-label">{{ $lien['label'] }}</span>
+            @if (! empty($lien['messages']))
+                <span class="contents" x-data="compteurMessages" data-n="{{ $nbMessages }}" @compteurs.window="maj">
+                    <span class="nav-count" x-show="visible" x-text="texte" aria-hidden="true" @if ($nbMessages === 0) x-cloak @endif>{{ $nbMessages > 99 ? '99+' : $nbMessages }}</span>
+                    <span class="sr-only" x-text="libelle">{{ $nbMessages > 0 ? ', '.$nbMessages.($nbMessages > 1 ? ' non lus' : ' non lu') : '' }}</span>
+                </span>
+            @endif
             @if (! empty($lien['count']))
                 <span class="nav-count" aria-hidden="true">{{ $lien['count'] }}</span>
                 <span class="sr-only">, {{ $lien['count'] }} à traiter</span>

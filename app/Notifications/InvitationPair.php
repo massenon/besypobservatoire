@@ -26,7 +26,7 @@ final class InvitationPair extends Notification implements ShouldQueue
     public function toMail(User $notifiable): MailMessage
     {
         return (new MailMessage)
-            ->subject('Votre invitation à BESYP Observatoire')
+            ->subject('Votre invitation à BESYPO Observatoire')
             ->greeting('Bonjour '.$notifiable->prenom.',')
             ->line('BESYP vous invite à rejoindre l\'Observatoire comme pair éducateur.')
             ->line('Choisissez votre mot de passe et acceptez la charte de confidentialité pour activer votre compte.')

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Notifications;
 
 use App\Models\User;
+use App\Services\Notifications\PreferencesNotifications;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -18,7 +19,7 @@ final class NouvelleDemandeInscription extends Notification implements ShouldQue
     /** @return list<string> */
     public function via(object $notifiable): array
     {
-        return ['database', 'mail'];
+        return app(PreferencesNotifications::class)->canaux($notifiable, 'compte.inscription');
     }
 
     /** @return array<string, string> */
@@ -27,7 +28,7 @@ final class NouvelleDemandeInscription extends Notification implements ShouldQue
         return [
             'code' => 'compte.inscription',
             'titre' => 'Une inscription attend votre approbation',
-            'url' => route('admin.demandes.index'),
+            'url' => route('admin.demandes.index', [], false),
         ];
     }
 

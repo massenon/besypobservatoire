@@ -12,6 +12,7 @@ use App\Models\Cas;
 use App\Models\SuiviCas;
 use App\Models\User;
 use App\Services\Journal\Journal;
+use App\Services\Notifications\AvisCas;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
@@ -88,6 +89,11 @@ final class ChangerStatutCas
             'reouverture' => TransitionsStatutCas::estReouverture($de, $vers),
             'age_non_precise' => $ageNonPrecise,
         ]);
+
+        $reouverture = TransitionsStatutCas::estReouverture($de, $vers);
+        if ($vers->estFinal() || $reouverture) {
+            app(AvisCas::class)->termine($courant, $acteur, $reouverture);
+        }
     }
 
     /** Relit le cas sous verrou ; refuse un cas supprimé. */

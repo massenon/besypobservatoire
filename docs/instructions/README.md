@@ -1,6 +1,6 @@
 # Instructions de conception – besypo-laravel
 
-Refonte Laravel de l'application legacy « EYA – BESYP Observatoire National » (suivi de victimes et de cas de violences ; rôles admin et pair). Ces documents sont des **instructions exécutables** par un développeur ou un agent sans autre contexte.
+Refonte Laravel de l'application legacy « EYA – BESYPO Observatoire National » (suivi de victimes et de cas de violences ; rôles admin et pair). Ces documents sont des **instructions exécutables** par un développeur ou un agent sans autre contexte.
 
 Sources : audits `audit_besypo_architecture.md`, `audit_besypo_securite.md`, `audit_besypo_front_seo.md` (scratchpad de la session), code legacy `C:\Projects\sighcnt\besypo` (lecture seule), design system `C:\Projects\ganho\besyp-refonte\assets\css\refonte.css` et `besyp-site`, composants d'esprit `ganhovbg` (`gn-admin.js`, DataTables FR, `<dialog>`).
 

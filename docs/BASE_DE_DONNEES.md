@@ -424,6 +424,7 @@ Fichiers à créer dans `database/migrations/` (préfixe `2026_12_08_0000NN_`). 
 | 15 | `create_suivis_cas_table` | `suivis_cas` + CHECK |
 | 16 | `create_pieces_jointes_table` | `pieces_jointes` |
 | 17 | `create_conversations_tables` | `conversations`, `conversation_participants`, `messages` |
+| 23 | `2026_12_11_000001_phase6_messagerie_et_notifications` | Unicité de `conversations.cas_id` (une conversation par cas) ; `messages.masque_par_id`, `masque_le`, `masque_motif` (chiffré) ; table `preferences_notifications` (`user_id`, `code`, `base`, `mail`, UK `(user_id, code)`) ; `cas.dernier_rappel_le` ; index `(user_id, conversation_id)` |
 | 18 | `create_demandes_droits_table` | `demandes_droits` |
 | 19 | `create_exports_table` | `exports` |
 | 20 | `create_archives_activite_legacy_table` | `archives_activite_legacy` |

@@ -61,8 +61,8 @@ class Courriel extends Component
         }
         RateLimiter::hit($cle, 900);
         try {
-            Mail::raw('Ceci est un message de test de BESYP Observatoire. Si vous le recevez, l\'envoi d\'e-mails fonctionne.', function ($m) use ($acteur): void {
-                $m->to($acteur->email)->subject('Test d\'envoi BESYP Observatoire');
+            Mail::raw('Ceci est un message de test de BESYPO Observatoire. Si vous le recevez, l\'envoi d\'e-mails fonctionne.', function ($m) use ($acteur): void {
+                $m->to($acteur->email)->subject('Test d\'envoi BESYPO Observatoire');
             });
             Journal::gestion('parametres', 'parametres.email_test', $acteur, null, ['transport' => (string) config('mail.default'), 'resultat' => 'ok']);
             $this->dispatch('toast', type: 'success', message: 'Message de test envoyé à votre adresse.');

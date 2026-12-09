@@ -57,7 +57,7 @@ it('applique l\'expéditeur réglé et n\'expose aucun identifiant SMTP', functi
     actingAs(admin());
     $t = Livewire::test(Courriel::class)->set('expediteur', 'pas-un-mail')->call('enregistrer')->assertHasErrors(['expediteur'])
         ->set('expediteur', 'contact@besypo.invalid')->set('nomAffichage', "BESYP\r\nBcc: x")->call('enregistrer')->assertHasErrors(['nomAffichage'])
-        ->set('nomAffichage', 'BESYP Observatoire')->call('enregistrer')->assertHasNoErrors();
+        ->set('nomAffichage', 'BESYPO Observatoire')->call('enregistrer')->assertHasNoErrors();
     $t->assertDontSee('secret-smtp-tres-long')->assertDontSee('utilisateur-smtp');
 
     $capte = null;
@@ -65,7 +65,7 @@ it('applique l\'expéditeur réglé et n\'expose aucun identifiant SMTP', functi
         $capte = $e->message;
     });
     Mail::raw('x', fn ($m) => $m->to('a@besypo.invalid')->subject('s'));
-    expect($capte)->toBeInstanceOf(Email::class)->and($capte->getFrom()[0]->getAddress())->toBe('contact@besypo.invalid')->and($capte->getFrom()[0]->getName())->toBe('BESYP Observatoire');
+    expect($capte)->toBeInstanceOf(Email::class)->and($capte->getFrom()[0]->getAddress())->toBe('contact@besypo.invalid')->and($capte->getFrom()[0]->getName())->toBe('BESYPO Observatoire');
 });
 
 it('envoie un message de test à l\'administrateur, 3 fois par 15 minutes', function () {

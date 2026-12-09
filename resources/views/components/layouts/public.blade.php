@@ -2,9 +2,9 @@
 <x-layouts.base :title="$title" :description="$description" :robots="$robots" zone="publique">
     <header class="pub-header on-dark" x-data="publicNav" @keydown.escape.window="close">
         <div class="pub-container flex items-center justify-between py-3">
-            <a href="{{ route('accueil') }}" wire:navigate class="pub-logo" title="BESYP Observatoire : accueil">
+            <a href="{{ route('accueil') }}" wire:navigate class="pub-logo" title="BESYPO Observatoire : accueil">
                 <img src="{{ asset('images/ganho/logo-lettres-blanches-416w.webp') }}" width="416" height="119" alt="GANXÔ, logo" title="GANXÔ">
-                <span class="pub-logo-name">BESYP<br>Observatoire</span>
+                <span class="pub-logo-name">BESYPO<br>Observatoire</span>
             </a>
             <button type="button" class="icon-btn md:hidden" x-ref="burger" @click="toggle" :aria-expanded="expanded" aria-controls="menu-public" aria-label="Menu">
                 <x-ui.icon name="menu" />

@@ -51,7 +51,7 @@ class Fiche extends Component
 {
     use AuthorizesRequests, WithFileUploads, WithPagination;
 
-    private const ONGLETS = ['resume', 'suivi', 'victime', 'pieces', 'historique'];
+    private const ONGLETS = ['resume', 'suivi', 'messages', 'victime', 'pieces', 'historique'];
 
     private const EVENEMENTS = [
         'cas.declare' => 'Cas déclaré',
@@ -329,6 +329,9 @@ class Fiche extends Component
         $cas = $this->cas($this->ulid);
         $this->authorize('view', $cas);
         $this->normaliser();
+        if ($this->onglet === 'messages' && $cas->trashed()) {
+            $this->onglet = 'resume';
+        }
         $cas->load(['victime', 'categorie:id,libelle', 'typeViolence:id,libelle', 'typesService:id,libelle', 'pairResponsable:id,prenom,nom']);
 
         $donnees = [
@@ -346,6 +349,7 @@ class Fiche extends Component
             'peutMasquer' => $acteur->can('masquerSuivi', $cas),
             'peutSignaler' => $acteur->can('signaler', $cas),
             'consentementActif' => $cas->victime->consentement_actif,
+            'peutMessages' => $acteur->can('chat.voir') && ! $cas->trashed(),
             'nbSuivis' => $cas->suivis()->count(),
             'dernierSuivi' => $cas->derniere_activite_le ?? $cas->ouvert_le,
         ];
@@ -502,7 +506,7 @@ class Fiche extends Component
 
     private function normaliser(): void
     {
-        if (! in_array($this->onglet, self::ONGLETS, true)) {
+        if (! in_array($this->onglet, self::ONGLETS, true) || ($this->onglet === 'messages' && ! $this->acteur()->can('chat.voir'))) {
             $this->onglet = 'resume';
         }
     }

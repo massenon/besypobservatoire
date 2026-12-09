@@ -68,6 +68,46 @@ return [
         'journal_acces_mois' => env('RETENTION_JOURNAL_ACCES_MOIS') ?: null,
     ],
 
+    /*
+     * Messagerie interne (chat du personnel, jamais avec la victime : D-06) et notifications (docs/instructions/NOTIFICATIONS_SYSTEMS_INSTRUCTION).
+     * Aucune donnée de personne accompagnée dans une notification ni dans un e-mail (RG-032) ; les e-mails n'indiquent même pas
+     * le numéro du cas (D-49).
+     */
+    'messagerie' => [
+        'envois_par_minute' => 30,       // limite d'envoi de messages par utilisateur
+        'conversations_par_heure' => 10, // limite de création de conversations par utilisateur
+        'fenetre_messages' => 50,        // messages affichés d'un coup dans un fil
+        'sondage_ms' => 5000,            // rythme de base de l'actualisation d'un fil visible ; ralentit seul quand rien ne change
+        'sondage_max_ms' => 30000,
+    ],
+
+    'notifications' => [
+        'sondage_cloche_ms' => 30000,
+        'retention_lues_jours' => 90,
+        'retention_non_lues_jours' => 180,
+        // Rappels de cas sans suivi (commande planifiée `besypo:rappeler-cas-sans-suivi`).
+        'rappel_cas_jours' => (int) env('RAPPEL_CAS_JOURS', 30),
+        'rappel_intervalle_jours' => (int) env('RAPPEL_INTERVALLE_JOURS', 7),
+        /*
+         * Catalogue des événements. canaux = canaux proposés ; defaut = canaux actifs sans préférence enregistrée ;
+         * obligatoire = non désactivable ; roles = qui reçoit l'événement (et voit la ligne dans les préférences).
+         */
+        'catalogue' => [
+            'cas.declare' => ['libelle' => 'Nouveau cas déclaré', 'aide' => 'Un pair déclare un cas.', 'roles' => ['admin'], 'canaux' => ['base'], 'defaut' => ['base'], 'obligatoire' => false],
+            'cas.resume_quotidien' => ['libelle' => 'Résumé quotidien des nouveaux cas', 'aide' => 'Un e-mail chaque matin (nombre de cas déclarés), sans aucune information sur les cas.', 'roles' => ['admin'], 'canaux' => ['mail'], 'defaut' => ['mail'], 'obligatoire' => false],
+            'cas.attribue' => ['libelle' => 'Cas attribué', 'aide' => 'Un administrateur vous confie un ou plusieurs cas.', 'roles' => ['pair'], 'canaux' => ['base', 'mail'], 'defaut' => ['base', 'mail'], 'obligatoire' => false],
+            'cas.clos' => ['libelle' => 'Cas terminé ou rouvert', 'aide' => 'Un cas passe à un statut final ou est rouvert par une autre personne que vous.', 'roles' => ['admin', 'pair'], 'canaux' => ['base'], 'defaut' => ['base'], 'obligatoire' => false],
+            'suivi.ajoute' => ['libelle' => 'Nouveau suivi sur un de vos cas', 'aide' => 'Un administrateur ajoute un suivi à un cas dont vous êtes responsable.', 'roles' => ['pair'], 'canaux' => ['base'], 'defaut' => ['base'], 'obligatoire' => false],
+            'cas.sans_consentement' => ['libelle' => 'Enregistrement sans consentement actif', 'aide' => 'Un cas ou un suivi est enregistré avec une justification, sans consentement actif.', 'roles' => ['admin'], 'canaux' => ['base', 'mail'], 'defaut' => ['base', 'mail'], 'obligatoire' => false],
+            'consentement.retire' => ['libelle' => 'Consentement retiré', 'aide' => 'Une personne accompagnée retire son consentement.', 'roles' => ['admin', 'pair'], 'canaux' => ['base', 'mail'], 'defaut' => ['base', 'mail'], 'obligatoire' => false],
+            'cas.rappel_sans_suivi' => ['libelle' => 'Rappel : cas sans suivi', 'aide' => 'Des cas non terminés n’ont reçu aucun suivi depuis longtemps.', 'roles' => ['admin', 'pair'], 'canaux' => ['base', 'mail'], 'defaut' => ['base', 'mail'], 'obligatoire' => false],
+            'chat.message' => ['libelle' => 'Nouveau message', 'aide' => 'Vous recevez un message dans la messagerie interne. Une seule notification par conversation tant qu’elle n’est pas lue.', 'roles' => ['admin', 'pair'], 'canaux' => ['base', 'mail'], 'defaut' => ['base'], 'obligatoire' => false],
+            'compte.inscription' => ['libelle' => 'Demande d’inscription', 'aide' => 'Une inscription attend votre approbation.', 'roles' => ['admin'], 'canaux' => ['base', 'mail'], 'defaut' => ['base', 'mail'], 'obligatoire' => false],
+            'compte.approuve' => ['libelle' => 'Compte approuvé', 'aide' => 'Votre inscription est approuvée.', 'roles' => ['pair'], 'canaux' => ['base', 'mail'], 'defaut' => ['base', 'mail'], 'obligatoire' => false],
+            'securite.connexion' => ['libelle' => 'Connexion depuis un nouvel appareil', 'aide' => 'Alerte de sécurité : ne peut pas être désactivée.', 'roles' => ['admin', 'pair'], 'canaux' => ['base', 'mail'], 'defaut' => ['base', 'mail'], 'obligatoire' => true],
+        ],
+    ],
+
     // Mesure d'audience Matomo auto-hébergé, chargée uniquement sur les pages publiques et après consentement.
     'analytics' => [
         'url' => env('MATOMO_URL'),

@@ -60,7 +60,7 @@ final class GererConsentement
 
             // Le message à l'admin (traitement des droits) ne contient que le code ; jamais d'identité, jamais pour un mineur nommé.
             $admins = User::query()->role(['admin', 'super_admin'])->where('statut', StatutUtilisateur::Actif->value)->get();
-            Notification::send($admins, new ConsentementRetire($courante->ulid, $courante->estMineur() ? null : $courante->code));
+            Notification::send($admins, new ConsentementRetire($courante->ulid));
             $victime->consentement_actif = false;
         });
     }

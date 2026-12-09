@@ -1,6 +1,6 @@
 # Documentation de cadrage : besypo-laravel
 
-Refonte Laravel de l'application legacy « EYA – BESYP Observatoire National » (suivi de victimes et de cas de violences ; rôles admin et pair). Version de la documentation : 1.0, 7 décembre 2026. Langue : français.
+Refonte Laravel de l'application legacy « EYA – BESYPO Observatoire National » (suivi de victimes et de cas de violences ; rôles admin et pair). Version de la documentation : 1.0, 7 décembre 2026. Langue : français.
 
 Stack du squelette : PHP 8.3, Laravel 13.45, Livewire 4.4 (`wire:navigate`), Alpine.js, Tailwind, Vite, MySQL 8. Les versions sont à épingler en phase 0.
 

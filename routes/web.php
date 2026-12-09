@@ -16,6 +16,10 @@ use App\Livewire\Auth\Invitation;
 use App\Livewire\Cas\Fiche as FicheCas;
 use App\Livewire\Cas\Formulaire as FormulaireCas;
 use App\Livewire\Cas\Index as CasIndex;
+use App\Livewire\Messagerie\Archives as ArchivesMessagerie;
+use App\Livewire\Messagerie\Index as MessagerieIndex;
+use App\Livewire\Notifications\Centre as CentreNotifications;
+use App\Livewire\Notifications\Preferences as PreferencesNotifications;
 use App\Livewire\Partage\TableauDeBord;
 use App\Livewire\Victimes\Fiche as FicheVictime;
 use App\Livewire\Victimes\Formulaire as FormulaireVictime;
@@ -63,6 +67,12 @@ Route::middleware(['auth', 'active'])->group(function () {
 Route::middleware(['auth', 'verified', 'active', '2fa.required'])->group(function () {
     Route::get('/tableau-de-bord', TableauDeBord::class)->name('tableau-de-bord');
 
+    // Messagerie interne (personnel) et notifications : zone commune, périmètre appliqué par les requêtes et les Policies
+    Route::get('/messages', MessagerieIndex::class)->middleware('permission:chat.voir')->name('messages.index');
+    Route::get('/messages/{conversation}', MessagerieIndex::class)->where('conversation', '[0-9A-Za-z]{26}')->middleware('permission:chat.voir')->name('messages.show');
+    Route::get('/notifications', CentreNotifications::class)->middleware('permission:notifications.voir')->name('notifications.index');
+    Route::get('/notifications/preferences', PreferencesNotifications::class)->middleware('permission:notifications.voir')->name('notifications.preferences');
+
     // Pièces jointes : accès autorisé par Policy, 404 hors périmètre
     Route::get('/pieces-jointes/{ulid}', PieceJointeController::class)->where('ulid', '[0-9A-Za-z]{26}')->middleware('throttle:60,1')->name('pieces.telecharger');
 
@@ -92,6 +102,8 @@ Route::middleware(['auth', 'verified', 'active', '2fa.required'])->group(functio
         Route::get('/cas/nouveau', FormulaireCas::class)->middleware('permission:cas.creer')->name('cas.creer');
         Route::get('/cas/{cas}/modifier', FormulaireCas::class)->where('cas', '[0-9A-Za-z]{26}')->middleware('permission:cas.modifier')->name('cas.modifier');
         Route::get('/cas/{cas}', FicheCas::class)->where('cas', '[0-9A-Za-z]{26}')->middleware('permission:cas.consulter')->name('cas.show');
+        Route::get('/messages/archives', ArchivesMessagerie::class)->middleware('permission:chat.archives_consulter')->name('messages.archives');
+        Route::get('/messages/archives/{conversation}', ArchivesMessagerie::class)->where('conversation', '[0-9A-Za-z]{26}')->middleware('permission:chat.archives_consulter')->name('messages.archives.show');
         Route::get('/referentiels', ReferentielsIndex::class)->middleware('permission:referentiels.voir')->name('referentiels.index');
         Route::get('/parametres', ParametresIndex::class)->middleware('permission:parametres.voir')->name('parametres.index');
         Route::get('/demandes-inscription', DemandesInscription::class)->middleware('permission:pairs.approuver')->name('demandes.index');

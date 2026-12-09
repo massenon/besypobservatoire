@@ -41,7 +41,7 @@ final class VerifierAdresseEmail extends Notification implements ShouldQueue
         return (new MailMessage)
             ->subject('Confirmez votre adresse e-mail')
             ->greeting('Bonjour '.$notifiable->prenom.',')
-            ->line('Vous avez demandé à rejoindre BESYP Observatoire comme pair éducateur.')
+            ->line('Vous avez demandé à rejoindre BESYPO Observatoire comme pair éducateur.')
             ->line('Confirmez votre adresse e-mail pour que votre demande soit transmise à un administrateur.')
             ->action('Confirmer mon adresse e-mail', self::lien($notifiable))
             ->line('Ce lien est valable '.self::dureeMinutes().' minutes.')

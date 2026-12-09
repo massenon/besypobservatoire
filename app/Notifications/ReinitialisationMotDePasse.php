@@ -31,7 +31,7 @@ final class ReinitialisationMotDePasse extends Notification implements ShouldQue
         return (new MailMessage)
             ->subject('Réinitialisation de votre mot de passe')
             ->greeting('Bonjour,')
-            ->line('Vous avez demandé la réinitialisation de votre mot de passe sur BESYP Observatoire.')
+            ->line('Vous avez demandé la réinitialisation de votre mot de passe sur BESYPO Observatoire.')
             ->action('Choisir un nouveau mot de passe', $url)
             ->line("Ce lien est valable {$minutes} minutes et ne peut servir qu'une seule fois.")
             ->line("Si vous n'êtes pas à l'origine de cette demande, ignorez ce message : votre mot de passe reste inchangé.");

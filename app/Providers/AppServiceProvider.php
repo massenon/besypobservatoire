@@ -14,6 +14,7 @@ use App\Models\TypeViolence;
 use App\Models\User;
 use App\Models\Victime;
 use App\Policies\ReferentielPolicy;
+use App\Services\Messagerie\CompteursNavigation;
 use App\Services\Parametres\Parametres;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -29,6 +30,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(Parametres::class);
+        $this->app->scoped(CompteursNavigation::class);
     }
 
     public function boot(): void

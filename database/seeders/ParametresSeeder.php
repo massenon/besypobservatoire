@@ -23,7 +23,7 @@ class ParametresSeeder extends Seeder
             ['export.seuil_confidentialite_mineurs', 'export', '10', 'entier'],
             ['securite.inactivite_admin_minutes', 'securite', '10', 'entier'],
             ['securite.inactivite_pair_minutes', 'securite', '15', 'entier'],
-            ['organisation.site', 'organisation', 'BESYP Observatoire', 'texte'],
+            ['organisation.site', 'organisation', 'BESYPO Observatoire', 'texte'],
             ['organisation.url', 'organisation', null, 'texte'],
             ['organisation.email', 'organisation', null, 'texte'],
             ['organisation.telephone', 'organisation', null, 'texte'],

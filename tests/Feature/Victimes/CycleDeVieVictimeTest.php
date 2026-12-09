@@ -93,7 +93,7 @@ it('retire le consentement en ajout seul, prévient les admins sans identité, p
     Notification::assertSentTo($this->admin, ConsentementRetire::class, function ($n) {
         $texte = json_encode($n->toDatabase($this->admin)).$n->toMail($this->admin)->render();
 
-        return ! str_contains($texte, $this->victime->prenom) && ! str_contains($texte, $this->victime->nom) && str_contains($texte, $this->victime->code);
+        return ! str_contains($texte, $this->victime->prenom) && ! str_contains($texte, $this->victime->nom) && ! str_contains($texte, $this->victime->code);
     });
 
     Livewire::test(Fiche::class, ['victime' => $this->victime->ulid])->call('ouvrirConsentement')->call('recueillirConsentement')->assertHasErrors(['moyen'])

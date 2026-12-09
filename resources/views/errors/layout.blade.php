@@ -14,7 +14,7 @@
     <div class="spectrum-line" aria-hidden="true"></div>
     <div class="auth-wrap">
         <div class="auth-card text-center">
-            <p class="auth-brand auth-brand-always"><a href="{{ url('/') }}" title="BESYP Observatoire : accueil"><img src="{{ asset('images/ganho/logo-couleur-416w.webp') }}" width="416" height="132" alt="GANXÔ, logo" title="GANXÔ"></a></p>
+            <p class="auth-brand auth-brand-always"><a href="{{ url('/') }}" title="BESYPO Observatoire : accueil"><img src="{{ asset('images/ganho/logo-couleur-416w.webp') }}" width="416" height="132" alt="GANXÔ, logo" title="GANXÔ"></a></p>
             <main id="contenu" tabindex="-1">
                 <p class="gn-eyebrow" aria-hidden="true">Erreur @yield('code')</p>
                 <h1 class="my-3">@yield('titre')</h1>

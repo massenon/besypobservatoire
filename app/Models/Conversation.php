@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Conversation INTERNE au personnel (D-06). Le type `archive_victime` ne contient que l'historique importé :
@@ -65,6 +66,21 @@ class Conversation extends Model
         return $this->belongsTo(Victime::class)->withTrashed();
     }
 
+    /**
+     * Date de dernière lecture de chaque participant : id d'utilisateur => date (null : jamais lu).
+     *
+     * @return array<int, ?Carbon>
+     */
+    public function lectures(): array
+    {
+        $resultat = [];
+        foreach (DB::table('conversation_participants')->where('conversation_id', $this->id)->get(['user_id', 'dernier_lu_le']) as $ligne) {
+            $resultat[(int) $ligne->user_id] = $ligne->dernier_lu_le === null ? null : Carbon::parse((string) $ligne->dernier_lu_le);
+        }
+
+        return $resultat;
+    }
+
     public function estArchive(): bool
     {
         return $this->type === TypeConversation::ArchiveVictime;
@@ -85,5 +101,21 @@ class Conversation extends Model
     {
         $requete->where('type', '!=', TypeConversation::ArchiveVictime->value)
             ->whereHas('participants', fn (Builder $q) => $q->where('users.id', $user->id));
+    }
+
+    /**
+     * Conversations que l'utilisateur a le DROIT de lire (jamais d'exception, super administrateur compris) : interne = participant ;
+     * cas = cas visible de l'utilisateur (pair responsable ou administrateur, mineur : habilitation). Les archives n'en font pas partie.
+     *
+     * @param  Builder<Conversation>  $requete
+     */
+    public function scopeLisiblesPar(Builder $requete, User $user): void
+    {
+        $requete->where(function (Builder $q) use ($user): void {
+            $q->where(fn (Builder $i) => $i->where('type', TypeConversation::Interne->value)
+                ->whereHas('participants', fn (Builder $p) => $p->where('users.id', $user->id)))
+                ->orWhere(fn (Builder $c) => $c->where('type', TypeConversation::Cas->value)
+                    ->whereHas('cas', fn (Builder $k) => $k->visiblePar($user)));
+        });
     }
 }

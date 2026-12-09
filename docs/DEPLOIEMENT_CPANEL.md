@@ -31,7 +31,7 @@ Dans cPanel > « Tâches cron », **une** ligne chaque minute :
 ```
 * * * * * /usr/local/bin/php /home/COMPTE/besypo/artisan schedule:run >> /dev/null 2>&1
 ```
-Le planificateur (`routes/console.php`) lance `queue:work --stop-when-empty --max-time=50` chaque minute (e-mails de réinitialisation, notifications). Pas de `queue:listen`, pas de Supervisor, pas de Reverb : le chat (phase 6) utilisera `wire:poll.visible`.
+Le planificateur (`routes/console.php`) lance aussi, chaque jour : `besypo:rappeler-cas-sans-suivi` (07:30), `besypo:resume-quotidien` (08:00) et `besypo:purger-notifications` (03:15) ; le fuseau est celui de `APP_TIMEZONE`. Il lance `queue:work --stop-when-empty --max-time=50` chaque minute (e-mails de réinitialisation, notifications). Pas de `queue:listen`, pas de Supervisor, pas de Reverb : le chat (phase 6) utilisera `wire:poll.visible`.
 
 ## 4. Sauvegardes (cron, chiffrées)
 Script à placer **hors** de `public_html` (par exemple `/home/COMPTE/outils/sauvegarde-bd.sh`), lancé chaque nuit :

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Notifications;
 
 use App\Models\User;
+use App\Services\Notifications\PreferencesNotifications;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -17,13 +18,13 @@ final class InscriptionApprouvee extends Notification implements ShouldQueue
     /** @return list<string> */
     public function via(object $notifiable): array
     {
-        return ['mail', 'database'];
+        return app(PreferencesNotifications::class)->canaux($notifiable, 'compte.approuve');
     }
 
     /** @return array<string, string> */
     public function toDatabase(object $notifiable): array
     {
-        return ['code' => 'compte.approuve', 'titre' => 'Votre compte est actif', 'url' => route('tableau-de-bord')];
+        return ['code' => 'compte.approuve', 'titre' => 'Votre compte est actif', 'url' => route('tableau-de-bord', [], false)];
     }
 
     public function toMail(User $notifiable): MailMessage

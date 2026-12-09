@@ -12,6 +12,7 @@ use App\Models\Cas;
 use App\Models\SuiviCas;
 use App\Models\User;
 use App\Services\Journal\Journal;
+use App\Services\Notifications\AvisCas;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -93,6 +94,7 @@ final class AjouterSuivi
                 'statut_apres' => $statut?->value,
             ]);
             $cas->setRawAttributes($courant->getAttributes(), true);
+            app(AvisCas::class)->suivi($courant, $acteur);
 
             return $ligne;
         });

@@ -28,7 +28,7 @@ final class InscriptionNonAboutie extends Notification implements ShouldQueue
         return (new MailMessage)
             ->subject('Votre demande d\'inscription n\'a pas pu aboutir')
             ->greeting('Bonjour,')
-            ->line('Une demande d\'inscription à BESYP Observatoire a été faite avec cette adresse e-mail, mais elle n\'a pas pu aboutir : un compte ou une demande existe déjà avec ces informations.')
+            ->line('Une demande d\'inscription à BESYPO Observatoire a été faite avec cette adresse e-mail, mais elle n\'a pas pu aboutir : un compte ou une demande existe déjà avec ces informations.')
             ->line('Si vous avez déjà un compte, connectez-vous ou utilisez « Mot de passe oublié ». Si votre demande est en attente, un administrateur la traitera prochainement.')
             ->action('Se connecter', route('login'))
             ->line("Si vous n'êtes pas à l'origine de cette demande, ignorez ce message : votre compte n'est pas affecté.");
