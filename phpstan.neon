@@ -7,6 +7,6 @@ parameters:
         - database/seeders
         - database/factories
         - routes
-    # Niveau 5 en phase 0 ; à relever jusqu'à 8 au fil des phases (DoD de PLAN_IMPLEMENTATION).
-    level: 5
+    # Niveau 8 atteint en phase 4 (DoD de PLAN_IMPLEMENTATION).
+    level: 8
     tmpDir: storage/framework/phpstan

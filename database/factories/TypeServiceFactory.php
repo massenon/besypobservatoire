@@ -15,7 +15,7 @@ class TypeServiceFactory extends Factory
 
     public function definition(): array
     {
-        $libelle = ucfirst(fake()->unique()->words(2, true)).' '.Str::random(4);
+        $libelle = ucfirst(Str::lower(Str::random(8))).' '.Str::random(4);
 
         return ['libelle' => $libelle, 'slug' => Str::slug($libelle), 'actif' => true, 'ordre' => 0];
     }

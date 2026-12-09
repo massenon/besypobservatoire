@@ -223,6 +223,25 @@
         .bp-toast .swal2-timer-progress-bar { display: none !important; }
     }
 
+    .consent-texte { margin: 0 0 1rem; padding: 1rem; background: var(--color-soft); border-left: 4px solid var(--color-violet); border-radius: var(--radius-ctl); white-space: pre-line; }
+    .bp-link { background: none; border: 0; padding: 0; font: inherit; color: var(--color-violet); text-decoration: underline; cursor: pointer; min-height: 24px; }
+    .bp-alert-warning { background: var(--color-soft); border-color: var(--color-flame); border-left-width: 4px; }
+    .photo-victime { width: 160px; height: 160px; object-fit: cover; border-radius: var(--radius-card-app); border: 1px solid var(--border-soft); }
+
+    /* Confirmations SweetAlert2 (MODAL_DELETE_POPUP_WARNING) */
+    .bp-swal { font-family: var(--font-sans) !important; border-radius: var(--radius-card-app) !important; max-width: calc(100vw - 32px); color: var(--color-ink); }
+    .bp-swal .swal2-title { font-size: 1.25rem; font-weight: 800; color: var(--color-ink); }
+    .bp-swal .swal2-html-container { font-size: .9375rem; text-align: left; }
+    .bp-swal-champs { display: grid; gap: .75rem; margin-top: .5rem; }
+    .bp-swal-champ label { display: block; font-weight: 700; margin-bottom: .25rem; }
+    .bp-swal-champ input:not([type='checkbox']), .bp-swal-champ select, .bp-swal-champ textarea { width: 100%; min-height: 44px; padding: .5rem .75rem; border: 1px solid var(--color-muted); border-radius: var(--radius-ctl); font: inherit; background: var(--color-paper); color: var(--color-ink); }
+    .bp-swal-case { display: flex; gap: .5rem; align-items: flex-start; }
+    .bp-swal-case input { width: 1.25rem; height: 1.25rem; margin-top: .15rem; }
+    .bp-swal-case label { margin: 0; font-weight: 600; }
+    .bp-swal-aide { margin: .25rem 0 0; color: var(--color-muted); font-size: .8125rem; }
+    .bp-swal-actions { gap: .75rem; }
+    .bp-swal .swal2-validation-message { font-size: .875rem; }
+
     /* Écran neutre du masquage rapide et verrouillage */
     .neutral-screen { position: fixed; inset: 0; z-index: 1000; background: var(--color-paper); color: var(--color-muted); display: grid; place-items: center; font-size: 1rem; }
     .neutral-screen[hidden] { display: none; }
@@ -243,6 +262,12 @@
     .steps-item { flex: 1; display: flex; flex-direction: column; align-items: center; gap: .35rem; text-align: center; font-size: .8125rem; color: var(--color-muted); font-weight: 600; border-top: 4px solid var(--border-soft); padding-top: .5rem; }
     .steps-item.is-done { border-top-color: var(--color-leaf); color: var(--color-ink); }
     .steps-item.is-current { border-top-color: var(--color-violet); color: var(--color-ink); }
+    @media (max-width: 639px) {
+        .steps { gap: .25rem; }
+        .steps-item { min-width: 0; font-size: .75rem; }
+        .steps-item:not(.is-current) .steps-label { font-size: 0; }
+        .steps-item.is-current { flex: 2 1 0; }
+    }
     .steps-num { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 999px; border: 2px solid currentColor; font-weight: 800; }
     .steps-item.is-current .steps-num { background: var(--color-violet); border-color: var(--color-violet); color: var(--color-paper); }
     .steps-item.is-done .steps-num { background: var(--color-leaf); border-color: var(--color-leaf); color: var(--color-paper); }

@@ -30,6 +30,7 @@ final class VerifierAdresseEmail extends Notification implements ShouldQueue
         return 60;
     }
 
+    /** @return list<string> */
     public function via(object $notifiable): array
     {
         return ['mail'];

@@ -16,6 +16,7 @@ final class InscriptionRefusee extends Notification implements ShouldQueue
 
     public function __construct(private readonly string $motif) {}
 
+    /** @return list<string> */
     public function via(object $notifiable): array
     {
         return ['mail'];

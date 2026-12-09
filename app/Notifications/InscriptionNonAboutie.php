@@ -17,6 +17,7 @@ final class InscriptionNonAboutie extends Notification implements ShouldQueue
 {
     use Queueable;
 
+    /** @return list<string> */
     public function via(object $notifiable): array
     {
         return ['mail'];

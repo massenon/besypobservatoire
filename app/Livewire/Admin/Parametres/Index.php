@@ -26,6 +26,8 @@ class Index extends Component
 {
     use AuthorizesRequests;
 
+    private const ONGLETS = ['organisation', 'securite', 'conformite', 'email', 'maintenance'];
+
     #[Url(as: 'onglet', except: 'organisation')]
     public string $onglet = 'organisation';
 
@@ -62,7 +64,7 @@ class Index extends Component
     public function mount(Parametres $p): void
     {
         $this->authorize('viewAny', Parametre::class);
-        if (! in_array($this->onglet, ['organisation', 'securite'], true)) {
+        if (! in_array($this->onglet, self::ONGLETS, true)) {
             $this->onglet = 'organisation';
         }
         $this->nomOrganisation = (string) $p->texte('organisation.nom', '');
@@ -83,7 +85,7 @@ class Index extends Component
 
     public function choisirOnglet(string $onglet): void
     {
-        if (in_array($onglet, ['organisation', 'securite'], true)) {
+        if (in_array($onglet, self::ONGLETS, true)) {
             $this->onglet = $onglet;
         }
     }

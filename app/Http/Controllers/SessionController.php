@@ -54,6 +54,7 @@ final class SessionController extends Controller
     public function deverrouiller(Request $request): RedirectResponse
     {
         $user = $request->user();
+        abort_if($user === null, 401);
         $cle = 'deverrouillage:'.$user->id;
 
         $request->validate(['password' => ['required', 'string']]);
@@ -88,6 +89,7 @@ final class SessionController extends Controller
     public function deconnecterAutresAppareils(Request $request): RedirectResponse
     {
         $user = $request->user();
+        abort_if($user === null, 401);
         $cle = 'autres-appareils:'.$user->id;
         $request->validate(['password' => ['required', 'string']]);
 

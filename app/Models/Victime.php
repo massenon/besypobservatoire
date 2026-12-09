@@ -187,6 +187,42 @@ class Victime extends Model
         }
     }
 
+    /**
+     * Recherche de liste : code, ville (partielle) ou nom EXACT (« Prénom Nom » dans un sens ou dans l'autre, par empreinte :
+     * les noms sont chiffrés, donc ni triables ni cherchables en partie).
+     *
+     * @param  Builder<Victime>  $requete
+     */
+    public function scopeRechercher(Builder $requete, string $terme): void
+    {
+        $terme = trim($terme);
+        if ($terme === '') {
+            return;
+        }
+        $motif = '%'.addcslashes($terme, '%_\\').'%';
+        $empreintes = [];
+        $mots = array_slice(preg_split('/\s+/', $terme, -1, PREG_SPLIT_NO_EMPTY) ?: [], 0, 6);
+        if (count($mots) >= 2) {
+            $calculateur = Empreintes::depuisConfiguration();
+            for ($i = 1; $i < count($mots); $i++) {
+                $debut = implode(' ', array_slice($mots, 0, $i));
+                $fin = implode(' ', array_slice($mots, $i));
+                foreach ([[$debut, $fin], [$fin, $debut]] as [$prenom, $nom]) {
+                    $h = $calculateur->nom($prenom, $nom);
+                    if ($h !== null) {
+                        $empreintes[] = $h;
+                    }
+                }
+            }
+        }
+        $requete->where(function (Builder $w) use ($motif, $empreintes): void {
+            $w->where('code', 'like', $motif)->orWhere('ville', 'like', $motif);
+            if ($empreintes !== []) {
+                $w->orWhereIn('nom_hash', array_values(array_unique($empreintes)));
+            }
+        });
+    }
+
     /** @param Builder<Victime> $requete */
     public function scopeAvecNom(Builder $requete, string $prenom, string $nom): void
     {
@@ -214,19 +250,36 @@ class Victime extends Model
         return [TrancheAge::Moins15->value, TrancheAge::De15A17->value];
     }
 
+    /** Tranche d'âge qui sera retenue : calculée depuis la date de naissance si elle est connue, sinon celle déclarée. */
+    public function trancheCalculee(): TrancheAge
+    {
+        $naissance = $this->dateNaissance();
+        if ($naissance === null) {
+            return $this->tranche_age;
+        }
+
+        return self::trancheDepuis($naissance);
+    }
+
+    public static function trancheDepuis(?CarbonImmutable $naissance): TrancheAge
+    {
+        $parametres = app(Parametres::class);
+        $regle = new CalculTrancheAge(
+            $parametres->entier('victimes.age_majorite', (int) config('besypo.victimes.age_majorite')) ?? 18,
+            $parametres->entier('victimes.age_jeune_enfant', (int) config('besypo.victimes.age_jeune_enfant')) ?? 15,
+        );
+
+        return $regle->depuis($naissance, now());
+    }
+
     private function deriverAge(): void
     {
         if (! $this->isDirty('date_naissance') || $this->date_naissance === null) {
             return;
         }
         $naissance = $this->dateNaissance();
-        $parametres = app(Parametres::class);
-        $regle = new CalculTrancheAge(
-            $parametres->entier('victimes.age_majorite', (int) config('besypo.victimes.age_majorite')) ?? 18,
-            $parametres->entier('victimes.age_jeune_enfant', (int) config('besypo.victimes.age_jeune_enfant')) ?? 15,
-        );
         $this->annee_naissance = $naissance?->year;
-        $this->tranche_age = $regle->depuis($naissance, now());
+        $this->tranche_age = self::trancheDepuis($naissance);
     }
 
     private function calculerEmpreintes(): void

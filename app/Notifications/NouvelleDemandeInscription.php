@@ -15,6 +15,7 @@ final class NouvelleDemandeInscription extends Notification implements ShouldQue
 {
     use Queueable;
 
+    /** @return list<string> */
     public function via(object $notifiable): array
     {
         return ['database', 'mail'];

@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -121,6 +122,12 @@ class User extends Authenticatable implements MustVerifyEmail
     public function invitationEnAttente(): bool
     {
         return $this->statut === StatutUtilisateur::EnAttente && $this->password === null;
+    }
+
+    /** @return MorphOne<PieceJointe, $this> */
+    public function photoProfil(): MorphOne
+    {
+        return $this->morphOne(PieceJointe::class, 'attachable')->where('type', 'photo');
     }
 
     /** @return HasMany<Victime, $this> */

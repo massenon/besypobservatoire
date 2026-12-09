@@ -15,6 +15,7 @@ use Spatie\Activitylog\Models\Activity;
  */
 final class Journal
 {
+    /** @param array<string, mixed> $proprietes */
     public static function securite(string $evenement, ?User $acteur = null, array $proprietes = []): void
     {
         $ip = self::ipTronquee(request()->ip());

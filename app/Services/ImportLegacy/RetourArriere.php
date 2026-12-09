@@ -69,7 +69,7 @@ final class RetourArriere
         $nombre = 0;
         foreach ($ids as $id) {
             $suppressionLogique = in_array(SoftDeletes::class, class_uses_recursive($classe), true);
-            $modele = $classe::query()->withoutGlobalScopes()->find($id);
+            $modele = $classe::query()->withoutGlobalScopes()->whereKey($id)->first();
             if ($modele === null) {
                 continue;
             }

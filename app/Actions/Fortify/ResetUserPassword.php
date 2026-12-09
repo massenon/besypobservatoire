@@ -20,6 +20,7 @@ final class ResetUserPassword implements ResetsUserPasswords
 {
     use MotDePasseRegles;
 
+    /** @param array<string, mixed> $input */
     public function reset(User $user, array $input): void
     {
         Validator::make($input, ['password' => $this->regles()])->validate();

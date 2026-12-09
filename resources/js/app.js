@@ -3,6 +3,7 @@
  * pas d'expression inline complexe dans les vues, uniquement des composants Alpine.data().
  */
 import './toast.js';
+import './confirm.js';
 import './shell.js';
 import './quickhide.js';
 import './idle-lock.js';

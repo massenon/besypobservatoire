@@ -14,6 +14,13 @@
     if ($u?->can('pairs.voir')) {
         $liens[] = ['route' => 'admin.pairs.index', 'label' => 'Pairs éducateurs', 'icon' => 'users', 'pattern' => 'admin.pairs.*'];
     }
+    if ($u?->can('victimes.voir')) {
+        $zoneVictimes = $u->estAdmin() ? 'admin' : 'pair';
+        $liens[] = ['route' => $zoneVictimes.'.victimes.index', 'label' => $u->estAdmin() ? 'Victimes' : 'Mes victimes', 'icon' => 'user', 'pattern' => $zoneVictimes.'.victimes.*'];
+    }
+    if ($u?->estAdmin() && $u->can('referentiels.voir')) {
+        $liens[] = ['route' => 'admin.referentiels.index', 'label' => 'Référentiels', 'icon' => 'cog', 'pattern' => 'admin.referentiels.*'];
+    }
     if ($u?->can('parametres.voir')) {
         $liens[] = ['route' => 'admin.parametres.index', 'label' => 'Paramètres', 'icon' => 'cog', 'pattern' => 'admin.parametres.*'];
     }

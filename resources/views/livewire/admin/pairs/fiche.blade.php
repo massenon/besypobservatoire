@@ -1,3 +1,7 @@
+@php
+    use App\Support\Confirmation as C;
+    $nom = $pair->nomComplet();
+@endphp
 <div>
     <x-ui.page-header :titre="$pair->nomComplet()" sousTitre="Fiche du pair éducateur : coordonnées, dossiers rattachés et historique des actions.">
         <x-slot:actions>
@@ -5,7 +9,7 @@
                 <a class="bp-btn bp-btn-secondary" href="{{ route('admin.pairs.modifier', $pair->ulid) }}" wire:navigate>Modifier</a>
             @endcan
             @can('reaffecter', $pair)
-                <button type="button" class="bp-btn bp-btn-secondary" wire:click="demander('reaffecter')">Réaffecter les dossiers</button>
+                <x-ui.confirm-btn class="bp-btn bp-btn-secondary" :config="C::fenetre('Réaffecter les dossiers de '.$nom, 'Éléments transférés : '.$compteurs['victimes'].' personne(s) accompagnée(s) et '.$compteurs['cas_total'].' cas, en une seule opération journalisée.', 'Réaffecter', 'executer', ['reaffecter'], false, [C::choix('cible', 'Pair qui reçoit les dossiers', $cibles->map(fn ($c) => [$c->ulid, $c->nomComplet().($c->ville ? ' ('.$c->ville.')' : '')]))])">Réaffecter les dossiers</x-ui.confirm-btn>
             @endcan
         </x-slot:actions>
     </x-ui.page-header>
@@ -36,6 +40,9 @@
                 <div class="bp-alert bp-alert-info">Ce compte provient d'une demande d'inscription à traiter. <a href="{{ route('admin.demandes.index') }}" wire:navigate>Ouvrir les demandes d'inscription</a> pour l'approuver ou la refuser.</div>
             @endif
             <div class="bp-card bp-card-app">
+                @if ($pair->photoProfil)
+                    <figure class="mb-4"><img class="photo-victime" src="{{ route('pieces.telecharger', ['ulid' => $pair->photoProfil->ulid, 'apercu' => 1]) }}" alt="Photo de profil de {{ $nom }}" width="160" height="160"></figure>
+                @endif
                 <h2 class="mb-4">Identité et coordonnées</h2>
                 <dl class="recap">
                     <div><dt>Nom</dt><dd>{{ $pair->nomComplet() }}</dd></div>
@@ -57,26 +64,26 @@
                         <button type="button" class="bp-btn bp-btn-secondary bp-btn-sm" wire:click="renvoyerInvitation" wire:loading.attr="disabled">Renvoyer l'invitation</button>
                     @endcan
                     @can('suspendre', $pair)
-                        <button type="button" class="bp-btn bp-btn-secondary bp-btn-sm" wire:click="demander('suspendre')">Suspendre</button>
+                        <x-ui.confirm-btn class="bp-btn bp-btn-secondary bp-btn-sm" :config="C::fenetre('Suspendre le compte de '.$nom.' ?', 'La personne est déconnectée immédiatement et ne peut plus se connecter. Ses dossiers restent rattachés ; vous pourrez réactiver le compte.', 'Suspendre', 'executer', ['suspendre'], true, [C::zone('motif', 'Motif (réservé au journal)')])">Suspendre</x-ui.confirm-btn>
                     @endcan
                     @can('reactiver', $pair)
-                        <button type="button" class="bp-btn bp-btn-primary bp-btn-sm" wire:click="demander('reactiver')">Réactiver</button>
+                        <x-ui.confirm-btn class="bp-btn bp-btn-primary bp-btn-sm" :config="C::fenetre('Réactiver le compte de '.$nom.' ?', 'La personne pourra de nouveau se connecter.', 'Réactiver', 'executer', ['reactiver'])">Réactiver</x-ui.confirm-btn>
                     @endcan
                     @can('restaurer', $pair)
-                        <button type="button" class="bp-btn bp-btn-primary bp-btn-sm" wire:click="demander('restaurer')">Restaurer le compte</button>
+                        <x-ui.confirm-btn class="bp-btn bp-btn-primary bp-btn-sm" :config="C::fenetre('Restaurer le compte de '.$nom.' ?', 'Le compte archivé redevient actif : la personne pourra se connecter.', 'Restaurer', 'executer', ['restaurer'])">Restaurer le compte</x-ui.confirm-btn>
                     @endcan
                     @can('reinitialiserDoubleFacteur', $pair)
-                        <button type="button" class="bp-btn bp-btn-secondary bp-btn-sm" wire:click="demander('reinitialiser-2fa')">Réinitialiser la 2FA</button>
+                        <x-ui.confirm-btn class="bp-btn bp-btn-secondary bp-btn-sm" :config="C::fenetre('Réinitialiser la 2FA de '.$nom.' ?', 'Utile si la personne a perdu son appareil. Elle est déconnectée et devra reconfigurer la double authentification. Confirmez avec votre mot de passe.', 'Réinitialiser', 'executer', ['reinitialiser-2fa'], true, [C::motDePasse()])">Réinitialiser la 2FA</x-ui.confirm-btn>
                     @endcan
                     @can('gererFormation', $pair)
                         @if ($pair->formation_mineurs_validee_le)
-                            <button type="button" class="bp-btn bp-btn-secondary bp-btn-sm" wire:click="demander('retirer-formation')">Retirer la formation « mineurs »</button>
+                            <x-ui.confirm-btn class="bp-btn bp-btn-secondary bp-btn-sm" :config="C::fenetre('Retirer la formation « mineurs » de '.$nom.' ?', 'La personne n\'aura plus accès aux dossiers de mineurs.', 'Retirer l\'accès', 'executer', ['retirer-formation'], true)">Retirer la formation « mineurs »</x-ui.confirm-btn>
                         @else
-                            <button type="button" class="bp-btn bp-btn-secondary bp-btn-sm" wire:click="demander('valider-formation')">Attester la formation « mineurs »</button>
+                            <x-ui.confirm-btn class="bp-btn bp-btn-secondary bp-btn-sm" :config="C::fenetre('Attester la formation « mineurs » de '.$nom.' ?', 'La personne pourra consulter les dossiers de mineurs dont elle est référente. Confirmez qu\'elle a suivi la formation.', 'Attester la formation', 'executer', ['valider-formation'])">Attester la formation « mineurs »</x-ui.confirm-btn>
                         @endif
                     @endcan
                     @can('archiver', $pair)
-                        <button type="button" class="bp-btn bp-btn-danger bp-btn-sm" wire:click="demander('archiver')">Archiver</button>
+                        <x-ui.confirm-btn class="bp-btn bp-btn-danger bp-btn-sm" :config="C::fenetre('Archiver le compte de '.$nom.' ?', 'Le compte est conservé mais ne peut plus se connecter. L\'archivage est refusé tant que des cas non clos ou des personnes accompagnées restent rattachés : réaffectez-les d\'abord.', 'Archiver', 'executer', ['archiver'], true, [C::zone('motif', 'Motif (réservé au journal)'), C::comprends()])">Archiver</x-ui.confirm-btn>
                     @endcan
                 </div>
             </div>
@@ -160,75 +167,4 @@
         @endif
     </div>
 
-    @if ($action !== '')
-        @php($nom = $pair->nomComplet())
-        @switch($action)
-            @case('suspendre')
-            @case('archiver')
-                <x-ui.modal id="dlg-pair-action" :titre="($action === 'suspendre' ? 'Suspendre le compte de ' : 'Archiver le compte de ').$nom"
-                    :decrit="$action === 'suspendre' ? 'La personne est déconnectée immédiatement et ne peut plus se connecter. Ses dossiers restent rattachés ; vous pourrez réactiver le compte.' : 'Le compte est conservé mais ne peut plus se connecter. L\'archivage est refusé tant que des cas non clos ou des personnes accompagnées restent rattachés : réaffectez-les d\'abord.'">
-                    <form wire:submit="confirmer" novalidate>
-                        <div class="bp-field">
-                            <label class="bp-label" for="f-motif">Motif <span class="bp-req">(facultatif, réservé au journal)</span></label>
-                            <textarea class="bp-input" id="f-motif" wire:model="motif" maxlength="255" autofocus @error('motif') aria-invalid="true" aria-describedby="f-motif-err" @enderror></textarea>
-                            @error('motif') <p class="bp-error" id="f-motif-err">{{ $message }}</p> @enderror
-                        </div>
-                        <div class="bp-dialog-actions">
-                            <button type="button" class="bp-btn bp-btn-secondary" wire:click="annuler">Annuler</button>
-                            <button type="submit" class="bp-btn bp-btn-danger" wire:loading.attr="disabled">{{ $action === 'suspendre' ? 'Suspendre' : 'Archiver' }}</button>
-                        </div>
-                    </form>
-                </x-ui.modal>
-                @break
-            @case('reaffecter')
-                <x-ui.modal id="dlg-pair-action" :titre="'Réaffecter les dossiers de '.$nom" decrit="Toutes les personnes accompagnées et tous les cas de ce pair passent au pair choisi, en une seule opération journalisée.">
-                    <form wire:submit="confirmer" novalidate>
-                        <p class="bp-alert bp-alert-info" role="status">Éléments transférés : <strong>{{ $compteurs['victimes'] }}</strong> personne(s) accompagnée(s) et <strong>{{ $compteurs['cas_total'] }}</strong> cas.</p>
-                        <div class="bp-field">
-                            <label class="bp-label" for="f-cible">Pair qui reçoit les dossiers <span class="bp-req">(obligatoire)</span></label>
-                            <select class="bp-input" id="f-cible" wire:model="cible" required aria-required="true" autofocus @error('cible') aria-invalid="true" aria-describedby="f-cible-err" @enderror>
-                                <option value="">Choisir un pair actif</option>
-                                @foreach ($cibles as $c) <option value="{{ $c->ulid }}">{{ $c->nomComplet() }}@if ($c->ville) ({{ $c->ville }})@endif</option> @endforeach
-                            </select>
-                            @error('cible') <p class="bp-error" id="f-cible-err">{{ $message }}</p> @enderror
-                        </div>
-                        <div class="bp-dialog-actions">
-                            <button type="button" class="bp-btn bp-btn-secondary" wire:click="annuler">Annuler</button>
-                            <button type="submit" class="bp-btn bp-btn-primary" wire:loading.attr="disabled">Réaffecter</button>
-                        </div>
-                    </form>
-                </x-ui.modal>
-                @break
-            @case('reinitialiser-2fa')
-                <x-ui.modal id="dlg-pair-action" :titre="'Réinitialiser la 2FA de '.$nom" decrit="Utile si la personne a perdu son appareil. Elle est déconnectée et devra reconfigurer la double authentification. Confirmez avec votre mot de passe.">
-                    <form wire:submit="confirmer" novalidate>
-                        <div class="bp-field">
-                            <label class="bp-label" for="f-mdp">Votre mot de passe <span class="bp-req">(obligatoire)</span></label>
-                            <input class="bp-input" id="f-mdp" type="password" wire:model="motDePasse" autocomplete="current-password" required aria-required="true" autofocus @error('motDePasse') aria-invalid="true" aria-describedby="f-mdp-err" @enderror>
-                            @error('motDePasse') <p class="bp-error" id="f-mdp-err">{{ $message }}</p> @enderror
-                        </div>
-                        <div class="bp-dialog-actions">
-                            <button type="button" class="bp-btn bp-btn-secondary" wire:click="annuler">Annuler</button>
-                            <button type="submit" class="bp-btn bp-btn-danger" wire:loading.attr="disabled">Réinitialiser</button>
-                        </div>
-                    </form>
-                </x-ui.modal>
-                @break
-            @default
-                @php($textes = [
-                    'reactiver' => ['Réactiver le compte de ', 'La personne pourra de nouveau se connecter.', 'Réactiver'],
-                    'restaurer' => ['Restaurer le compte de ', 'Le compte archivé redevient actif : la personne pourra se connecter.', 'Restaurer'],
-                    'valider-formation' => ['Attester la formation « mineurs » de ', 'La personne pourra consulter les dossiers de mineurs dont elle est référente. Confirmez qu\'elle a suivi la formation.', 'Attester la formation'],
-                    'retirer-formation' => ['Retirer la formation « mineurs » de ', 'La personne n\'aura plus accès aux dossiers de mineurs.', 'Retirer l\'accès'],
-                ])
-                <x-ui.modal id="dlg-pair-action" :titre="$textes[$action][0].$nom" :decrit="$textes[$action][1]">
-                    <form wire:submit="confirmer">
-                        <div class="bp-dialog-actions">
-                            <button type="button" class="bp-btn bp-btn-secondary" wire:click="annuler" autofocus>Annuler</button>
-                            <button type="submit" class="bp-btn bp-btn-primary" wire:loading.attr="disabled">{{ $textes[$action][2] }}</button>
-                        </div>
-                    </form>
-                </x-ui.modal>
-        @endswitch
-    @endif
 </div>

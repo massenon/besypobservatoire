@@ -3,12 +3,17 @@
 declare(strict_types=1);
 
 use App\Domain\Enums\DecisionDemande;
+use App\Domain\Enums\MoyenRecueil;
 use App\Domain\Enums\RoleUtilisateur;
 use App\Domain\Enums\StatutUtilisateur;
 use App\Livewire\Auth\Inscription;
+use App\Models\Consentement;
 use App\Models\DemandeAcces;
+use App\Models\TexteConsentement;
 use App\Models\User;
+use App\Models\Victime;
 use Database\Seeders\RolesAndPermissionsSeeder;
+use Database\Seeders\TexteConsentementSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Livewire\Features\SupportTesting\Testable;
@@ -108,4 +113,31 @@ function dossierTemporaire(): string
     });
 
     return $dossier;
+}
+
+/** Textes de consentement actifs (adulte et mineur), nécessaires à tout enregistrement de victime. */
+function textesConsentement(): void
+{
+    test()->seed(TexteConsentementSeeder::class);
+}
+
+/** Pair formé aux dossiers de mineurs (habilité). */
+function pairFormeMineurs(array $attributs = []): User
+{
+    return pair(['formation_mineurs_validee_le' => now()] + $attributs);
+}
+
+/** Victime synthétique avec son consentement actif, rattachée au pair donné. */
+function victimePour(User $pair, array $attributs = []): Victime
+{
+    textesConsentement();
+    $victime = Victime::factory()->pourPair($pair)->create($attributs);
+    $texte = TexteConsentement::query()->firstOrFail();
+    $c = new Consentement;
+    $c->forceFill([
+        'victime_id' => $victime->id, 'texte_id' => $texte->id, 'accorde' => true, 'partage_autorise' => false, 'donnees_sensibles_autorise' => false,
+        'moyen_recueil' => MoyenRecueil::Oral, 'recueilli_par_id' => $pair->id, 'recueilli_le' => now(),
+    ])->save();
+
+    return $victime->fresh();
 }

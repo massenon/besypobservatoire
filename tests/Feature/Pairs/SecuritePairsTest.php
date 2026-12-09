@@ -94,11 +94,11 @@ it('bloque la confirmation du mot de passe après 5 échecs', function () {
     $p->forceFill(['two_factor_secret' => encrypt('JBSWY3DPEHPK3PXP'), 'two_factor_confirmed_at' => now()])->save();
     RateLimiter::clear('confirmation-2fa:'.$admin->id);
 
-    $t = Livewire::test(Fiche::class, ['pair' => $p->ulid])->call('demander', 'reinitialiser-2fa');
+    $t = Livewire::test(Fiche::class, ['pair' => $p->ulid]);
     foreach (range(1, 5) as $i) {
-        $t->set('motDePasse', 'faux-'.$i)->call('confirmer');
+        $t->call('executer', 'reinitialiser-2fa', ['motDePasse' => 'faux-'.$i]);
     }
-    $t->set('motDePasse', MDP_TEST)->call('confirmer')->assertHasErrors('motDePasse')->assertSeeHtml('Trop d&#039;essais');
+    $t->call('executer', 'reinitialiser-2fa', ['motDePasse' => MDP_TEST])->assertDispatched('toast', type: 'error', message: "Trop d'essais. Réessayez dans quelques minutes.");
     expect($p->fresh()->aDoubleFacteur())->toBeTrue();
 });
 
@@ -162,10 +162,10 @@ it('réaffecte en masse depuis la liste avec aperçu des éléments transférés
         Cas::factory()->pourVictime($v)->create();
     }
 
-    Livewire::test(Index::class)->set('selection', [$s1->ulid, $s2->ulid])->call('demander', 'reaffecter')
-        ->assertSee('Éléments transférés')->assertSeeHtml('<strong>2</strong> personne(s)')
-        ->call('confirmer')->assertHasErrors('cible')
-        ->set('cible', $cible->ulid)->call('confirmer')->assertHasNoErrors();
+    Livewire::test(Index::class)->set('selection', [$s1->ulid, $s2->ulid])
+        ->assertSeeHtml('2 personne(s) accompagnée(s) et 2 cas')
+        ->call('executer', 'reaffecter', [])->assertDispatched('toast', type: 'error')
+        ->call('executer', 'reaffecter', ['cible' => $cible->ulid])->assertHasNoErrors();
     expect(Victime::where('pair_referent_id', $cible->id)->count())->toBe(2)->and(Cas::where('pair_responsable_id', $cible->id)->count())->toBe(2);
 });
 

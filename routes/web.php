@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\PieceJointeController;
 use App\Http\Controllers\RobotsController;
 use App\Http\Controllers\SessionController;
 use App\Http\Controllers\SitemapController;
@@ -9,9 +10,13 @@ use App\Livewire\Admin\Pairs\Fiche as FichePair;
 use App\Livewire\Admin\Pairs\Formulaire as FormulairePair;
 use App\Livewire\Admin\Pairs\Index as PairsIndex;
 use App\Livewire\Admin\Parametres\Index as ParametresIndex;
+use App\Livewire\Admin\Referentiels\Index as ReferentielsIndex;
 use App\Livewire\Auth\Inscription;
 use App\Livewire\Auth\Invitation;
 use App\Livewire\Partage\TableauDeBord;
+use App\Livewire\Victimes\Fiche as FicheVictime;
+use App\Livewire\Victimes\Formulaire as FormulaireVictime;
+use App\Livewire\Victimes\Index as VictimesIndex;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -55,12 +60,28 @@ Route::middleware(['auth', 'active'])->group(function () {
 Route::middleware(['auth', 'verified', 'active', '2fa.required'])->group(function () {
     Route::get('/tableau-de-bord', TableauDeBord::class)->name('tableau-de-bord');
 
+    // Pièces jointes : accès autorisé par Policy, 404 hors périmètre
+    Route::get('/pieces-jointes/{ulid}', PieceJointeController::class)->where('ulid', '[0-9A-Za-z]{26}')->middleware('throttle:60,1')->name('pieces.telecharger');
+
+    // Victimes : le même écran sert les deux zones (périmètre appliqué par la Policy et le scope `visiblePar`)
+    Route::middleware('role:pair')->prefix('pair')->name('pair.')->group(function () {
+        Route::get('/victimes', VictimesIndex::class)->middleware('permission:victimes.voir')->name('victimes.index');
+        Route::get('/victimes/nouvelle', FormulaireVictime::class)->middleware('permission:victimes.creer')->name('victimes.creer');
+        Route::get('/victimes/{victime}/modifier', FormulaireVictime::class)->where('victime', '[0-9A-Za-z]{26}')->middleware('permission:victimes.modifier')->name('victimes.modifier');
+        Route::get('/victimes/{victime}', FicheVictime::class)->where('victime', '[0-9A-Za-z]{26}')->middleware('permission:victimes.consulter')->name('victimes.show');
+    });
+
     Route::middleware('role:admin|super_admin')->prefix('admin')->name('admin.')->group(function () {
         Route::view('/tableau-de-bord', 'pages.admin.tableau-de-bord')->name('tableau-de-bord');
         Route::get('/pairs', PairsIndex::class)->middleware('permission:pairs.voir')->name('pairs.index');
         Route::get('/pairs/nouveau', FormulairePair::class)->middleware('permission:pairs.creer')->name('pairs.creer');
         Route::get('/pairs/{pair}/modifier', FormulairePair::class)->middleware('permission:pairs.modifier')->name('pairs.modifier');
         Route::get('/pairs/{pair}', FichePair::class)->middleware('permission:pairs.consulter')->name('pairs.show');
+        Route::get('/victimes', VictimesIndex::class)->middleware('permission:victimes.voir')->name('victimes.index');
+        Route::get('/victimes/nouvelle', FormulaireVictime::class)->middleware('permission:victimes.creer')->name('victimes.creer');
+        Route::get('/victimes/{victime}/modifier', FormulaireVictime::class)->where('victime', '[0-9A-Za-z]{26}')->middleware('permission:victimes.modifier')->name('victimes.modifier');
+        Route::get('/victimes/{victime}', FicheVictime::class)->where('victime', '[0-9A-Za-z]{26}')->middleware('permission:victimes.consulter')->name('victimes.show');
+        Route::get('/referentiels', ReferentielsIndex::class)->middleware('permission:referentiels.voir')->name('referentiels.index');
         Route::get('/parametres', ParametresIndex::class)->middleware('permission:parametres.voir')->name('parametres.index');
         Route::get('/demandes-inscription', DemandesInscription::class)->middleware('permission:pairs.approuver')->name('demandes.index');
     });

@@ -18,6 +18,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Support\Collection;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
@@ -115,6 +116,31 @@ class Index extends Component
         $this->action = $action;
     }
 
+    /**
+     * Action de masse confirmée dans une fenêtre SweetAlert2 (suspendre ou réaffecter la sélection).
+     *
+     * @param  array<string, mixed>  $valeurs
+     */
+    public function executer(string $action, array $valeurs = []): void
+    {
+        $this->demander($action);
+        if ($this->action === '') {
+            return;
+        }
+        $texte = static fn (string $cle): string => is_string($valeurs[$cle] ?? null) ? mb_substr(trim($valeurs[$cle]), 0, 255) : '';
+        $this->motif = $texte('motif');
+        $this->cible = $texte('cible');
+        try {
+            app()->call($this->confirmer(...));
+        } catch (ValidationException $e) {
+            $this->dispatch('toast', type: 'error', message: (string) collect($e->errors())->flatten()->first());
+        }
+        if ($this->getErrorBag()->isNotEmpty()) {
+            $this->dispatch('toast', type: 'error', message: (string) $this->getErrorBag()->first());
+        }
+        $this->annuler();
+    }
+
     public function annuler(): void
     {
         $this->reset('action', 'motif', 'cible');
@@ -189,9 +215,9 @@ class Index extends Component
         }
 
         $villes = User::query()->pairs()->whereNotNull('ville')->distinct()->orderBy('ville')->limit(100)->pluck('ville');
-        $cibles = $this->action === 'reaffecter' ? $this->ciblesPossibles() : collect();
-        $apercu = null;
-        if ($this->action === 'reaffecter') {
+        $cibles = $this->selection !== [] ? $this->ciblesPossibles() : collect();
+        $apercu = ['victimes' => 0, 'cas' => 0];
+        if ($this->selection !== []) {
             $ids = User::query()->pairs()->whereIn('ulid', $this->selection)->pluck('id');
             $apercu = [
                 'victimes' => Victime::query()->whereIn('pair_referent_id', $ids)->count(),

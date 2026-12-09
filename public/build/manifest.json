@@ -6,7 +6,7 @@
     "isDynamicEntry": true
   },
   "resources/css/app.css": {
-    "file": "assets/app-DBYMH4P1.css",
+    "file": "assets/app-dfe6BbLL.css",
     "name": "app",
     "names": [
       "app.css"
@@ -27,7 +27,7 @@
     "src": "resources/fonts/Montserrat-latin-normal.woff2"
   },
   "resources/js/app.js": {
-    "file": "assets/app-C0pWE6XM.js",
+    "file": "assets/app-DgYIzT0g.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,

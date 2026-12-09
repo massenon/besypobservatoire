@@ -21,6 +21,7 @@ use Laravel\Fortify\Events\ValidTwoFactorAuthenticationCodeProvided;
 /** Journal de sécurité (SECURITE_LOGIN §7) : aucun secret, aucune donnée de victime. */
 final class JournaliserEvenementsSecurite
 {
+    /** @return array<string, mixed> */
     public function subscribe(Dispatcher $events): array
     {
         return [

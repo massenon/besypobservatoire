@@ -2,7 +2,7 @@
     <x-ui.page-header titre="Paramètres" sousTitre="Réglages de l'organisation et de la sécurité. Les changements s'appliquent immédiatement." />
 
     <div class="tabs" role="tablist" aria-label="Catégories de paramètres">
-        @foreach (['organisation' => 'Organisation', 'securite' => 'Sécurité'] as $cle => $libelle)
+        @foreach (['organisation' => 'Organisation', 'securite' => 'Sécurité', 'conformite' => 'Conformité', 'email' => 'E-mail', 'maintenance' => 'Maintenance'] as $cle => $libelle)
             <button type="button" class="tab-btn" role="tab" id="tab-{{ $cle }}" aria-controls="panneau-{{ $cle }}" aria-selected="{{ $onglet === $cle ? 'true' : 'false' }}" wire:click="choisirOnglet('{{ $cle }}')">{{ $libelle }}</button>
         @endforeach
     </div>
@@ -32,6 +32,12 @@
                 <div class="form-actions"><button type="submit" class="bp-btn bp-btn-primary" wire:loading.attr="disabled" wire:target="enregistrerOrganisation">Enregistrer</button></div>
             @endif
         </form>
+    @elseif ($onglet === 'conformite')
+        <livewire:admin.parametres.conformite />
+    @elseif ($onglet === 'email')
+        <livewire:admin.parametres.courriel />
+    @elseif ($onglet === 'maintenance')
+        <livewire:admin.parametres.maintenance />
     @else
         <form wire:submit="enregistrerSecurite" novalidate class="bp-card bp-card-app form-page" id="panneau-securite" role="tabpanel" aria-labelledby="tab-securite">
             <fieldset class="bp-fieldset" @disabled(! $peutModifier)>

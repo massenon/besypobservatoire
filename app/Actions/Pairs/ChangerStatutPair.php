@@ -12,6 +12,7 @@ use App\Models\Cas;
 use App\Models\Invitation;
 use App\Models\User;
 use App\Models\Victime;
+use App\Notifications\StatutCompteModifie;
 use App\Services\Journal\Journal;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -74,6 +75,11 @@ final class ChangerStatutPair
         });
 
         $pair->refresh();
+        try {
+            $pair->notify(new StatutCompteModifie($vers, $evenement === 'pair.restaure'));
+        } catch (\Throwable $e) {
+            report($e); // une panne de messagerie ne doit pas défaire le changement de statut
+        }
         Journal::gestion('pairs', $evenement, $acteur, $pair, ['de' => $de->value, 'vers' => $vers->value, 'motif' => $motif !== null && trim($motif) !== '' ? mb_substr(trim($motif), 0, 255) : null]);
     }
 }

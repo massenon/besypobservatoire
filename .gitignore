@@ -38,3 +38,4 @@ Thumbs.db
 /storage/framework/views/*
 !/storage/framework/**/.gitignore
 /storage/framework/phpstan/
+__pycache__/

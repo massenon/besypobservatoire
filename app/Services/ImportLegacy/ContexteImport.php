@@ -131,6 +131,7 @@ final class ContexteImport
         $this->enregistrerMapping('~'.$nature, $modeleId, $modeleType, $modeleId, hash('sha256', $nature.$modeleId));
     }
 
+    /** @param array<string, mixed> $ligne */
     public function empreinteLigne(array $ligne): string
     {
         ksort($ligne);

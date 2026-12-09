@@ -94,7 +94,7 @@ class Inscription extends Component
         $this->memoriser(min($this->step + 1, 3));
         $this->step = min($this->step + 1, 3);
         if ($this->step === 3) {
-            $this->etape3Debut = now()->timestamp;
+            $this->etape3Debut = now()->getTimestamp();
         }
         $this->dispatch('etape-changee');
     }
@@ -122,7 +122,7 @@ class Inscription extends Component
         }
         RateLimiter::hit($cle, 3600);
 
-        $tropRapide = now()->timestamp - $this->etape3Debut < (int) config('besypo.inscription.delai_minimal_secondes');
+        $tropRapide = now()->getTimestamp() - $this->etape3Debut < (int) config('besypo.inscription.delai_minimal_secondes');
         if ($this->siteWeb !== '' || $tropRapide) {
             // Robot probable : même réponse qu'un succès, rien n'est créé.
             Journal::securite('inscription.robot_ecarte', null, ['motif' => $this->siteWeb !== '' ? 'honeypot' : 'delai']);

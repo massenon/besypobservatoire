@@ -17,6 +17,7 @@ final class InvitationPair extends Notification implements ShouldQueue
 
     public function __construct(private readonly string $jeton, private readonly int $heures = 72) {}
 
+    /** @return list<string> */
     public function via(object $notifiable): array
     {
         return ['mail'];

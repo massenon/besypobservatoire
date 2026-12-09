@@ -1,4 +1,4 @@
-@props(['name', 'label', 'type' => 'text', 'autocomplete' => null, 'hint' => null, 'required' => false, 'inputmode' => null, 'placeholder' => null])
+@props(['name', 'label', 'type' => 'text', 'autocomplete' => null, 'hint' => null, 'required' => false, 'inputmode' => null, 'placeholder' => null, 'live' => false])
 @php
     $err = $errors->first($name);
     $id = 'f-'.$name;
@@ -6,7 +6,7 @@
 @endphp
 <div class="bp-field">
     <label class="bp-label" for="{{ $id }}">{{ $label }}@if ($required) <span class="bp-req">(obligatoire)</span>@endif</label>
-    <input class="bp-input" id="{{ $id }}" name="{{ $name }}" type="{{ $type }}" wire:model="{{ $name }}"
+    <input class="bp-input" id="{{ $id }}" name="{{ $name }}" type="{{ $type }}" wire:model{{ $live ? '.live.debounce.400ms' : '' }}="{{ $name }}"
            @if ($autocomplete) autocomplete="{{ $autocomplete }}" @endif
            @if ($inputmode) inputmode="{{ $inputmode }}" @endif
            @if ($placeholder) placeholder="{{ $placeholder }}" @endif

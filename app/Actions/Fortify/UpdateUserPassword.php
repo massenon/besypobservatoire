@@ -17,6 +17,7 @@ final class UpdateUserPassword implements UpdatesUserPasswords
 {
     use MotDePasseRegles;
 
+    /** @param array<string, mixed> $input */
     public function update(User $user, array $input): void
     {
         Validator::make($input, [

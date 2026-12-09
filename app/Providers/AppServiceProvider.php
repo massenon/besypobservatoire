@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Listeners\AppliquerExpediteur;
 use App\Listeners\JournaliserEvenementsSecurite;
 use App\Models\Cas;
 use App\Models\CategorieCas;
@@ -15,6 +16,7 @@ use App\Policies\ReferentielPolicy;
 use App\Services\Parametres\Parametres;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Mail\Events\MessageSending;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\URL;
@@ -55,5 +57,6 @@ class AppServiceProvider extends ServiceProvider
         }
 
         Event::subscribe(JournaliserEvenementsSecurite::class);
+        Event::listen(MessageSending::class, AppliquerExpediteur::class);
     }
 }

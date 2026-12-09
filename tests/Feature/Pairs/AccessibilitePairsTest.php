@@ -64,9 +64,9 @@ it('relie le message d\'erreur au champ du formulaire de pair', function () {
     expect($html)->toContain('aria-invalid="true"')->toContain('aria-describedby="f-form.prenom-err"')->toContain('id="f-form.prenom-err"');
 });
 
-it('place les modales de confirmation en <dialog> étiqueté, avec titre et description', function () {
+it('place les confirmations en SweetAlert2 (data-swal) avec titre et texte, jamais en dialog ni en action directe', function () {
     $this->actingAs(admin());
     $p = pair();
-    $html = Livewire::test(Fiche::class, ['pair' => $p->ulid])->call('demander', 'suspendre')->html();
-    expect($html)->toContain('<dialog')->toContain('aria-labelledby="dlg-pair-action-titre"')->toContain('aria-describedby="dlg-pair-action-desc"');
+    $html = Livewire::test(Fiche::class, ['pair' => $p->ulid])->html();
+    expect($html)->toContain('data-swal=')->toContain('Suspendre le compte de')->not->toContain('<dialog')->not->toContain("wire:click=\"demander('suspendre')\"");
 });

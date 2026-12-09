@@ -62,10 +62,10 @@
                 <strong>{{ $selectionComptes }} sélectionné{{ $selectionComptes > 1 ? 's' : '' }}</strong>
                 <div class="row-actions">
                     @if ($onglet === 'actif')
-                        <button type="button" class="bp-btn bp-btn-secondary bp-btn-sm" wire:click="demander('suspendre')">Suspendre</button>
+                        <x-ui.confirm-btn class="bp-btn bp-btn-secondary bp-btn-sm" :config="\App\Support\Confirmation::fenetre('Suspendre '.$selectionComptes.' pair'.($selectionComptes > 1 ? 's' : '').' ?', 'Ils sont déconnectés immédiatement et ne peuvent plus se connecter. Leurs dossiers restent rattachés ; vous pourrez les réactiver.', 'Suspendre', 'executer', ['suspendre'], true, [\App\Support\Confirmation::zone('motif', 'Motif (réservé au journal)')])">Suspendre</x-ui.confirm-btn>
                     @endif
                     @if (in_array($onglet, ['actif', 'suspendu'], true))
-                        <button type="button" class="bp-btn bp-btn-secondary bp-btn-sm" wire:click="demander('reaffecter')">Réaffecter les dossiers</button>
+                        <x-ui.confirm-btn class="bp-btn bp-btn-secondary bp-btn-sm" :config="\App\Support\Confirmation::fenetre('Réaffecter les dossiers', 'Éléments transférés : '.$apercu['victimes'].' personne(s) accompagnée(s) et '.$apercu['cas'].' cas, depuis '.$selectionComptes.' pair(s). L\'opération est immédiate et journalisée.', 'Réaffecter', 'executer', ['reaffecter'], false, [\App\Support\Confirmation::choix('cible', 'Pair qui reçoit les dossiers', $cibles->map(fn ($c) => [$c->ulid, $c->nomComplet().($c->ville ? ' ('.$c->ville.')' : '')]))])">Réaffecter les dossiers</x-ui.confirm-btn>
                     @endif
                 </div>
             </div>
@@ -132,37 +132,4 @@
         @endif
     </section>
 
-    @if ($action === 'suspendre')
-        <x-ui.modal id="dlg-pairs-masse" :titre="'Suspendre '.$selectionComptes.' pair'.($selectionComptes > 1 ? 's' : '')" decrit="Ils sont déconnectés immédiatement et ne peuvent plus se connecter. Leurs dossiers restent rattachés ; vous pourrez les réactiver.">
-            <form wire:submit="confirmer" novalidate>
-                <div class="bp-field">
-                    <label class="bp-label" for="f-motif-masse">Motif <span class="bp-req">(facultatif, réservé au journal)</span></label>
-                    <textarea class="bp-input" id="f-motif-masse" wire:model="motif" maxlength="255" autofocus @error('motif') aria-invalid="true" aria-describedby="f-motif-masse-err" @enderror></textarea>
-                    @error('motif') <p class="bp-error" id="f-motif-masse-err">{{ $message }}</p> @enderror
-                </div>
-                <div class="bp-dialog-actions">
-                    <button type="button" class="bp-btn bp-btn-secondary" wire:click="annuler">Annuler</button>
-                    <button type="submit" class="bp-btn bp-btn-danger" wire:loading.attr="disabled">Suspendre</button>
-                </div>
-            </form>
-        </x-ui.modal>
-    @elseif ($action === 'reaffecter')
-        <x-ui.modal id="dlg-pairs-masse" titre="Réaffecter les dossiers" decrit="Toutes les personnes accompagnées et tous les cas des pairs sélectionnés passent au pair choisi. L'opération est immédiate et journalisée.">
-            <form wire:submit="confirmer" novalidate>
-                <p class="bp-alert bp-alert-info" role="status">Éléments transférés : <strong>{{ $apercu['victimes'] }}</strong> personne(s) accompagnée(s) et <strong>{{ $apercu['cas'] }}</strong> cas, depuis {{ $selectionComptes }} pair(s).</p>
-                <div class="bp-field">
-                    <label class="bp-label" for="f-cible-masse">Pair qui reçoit les dossiers <span class="bp-req">(obligatoire)</span></label>
-                    <select class="bp-input" id="f-cible-masse" wire:model="cible" required aria-required="true" autofocus @error('cible') aria-invalid="true" aria-describedby="f-cible-masse-err" @enderror>
-                        <option value="">Choisir un pair actif</option>
-                        @foreach ($cibles as $c) <option value="{{ $c->ulid }}">{{ $c->nomComplet() }}@if ($c->ville) ({{ $c->ville }})@endif</option> @endforeach
-                    </select>
-                    @error('cible') <p class="bp-error" id="f-cible-masse-err">{{ $message }}</p> @enderror
-                </div>
-                <div class="bp-dialog-actions">
-                    <button type="button" class="bp-btn bp-btn-secondary" wire:click="annuler">Annuler</button>
-                    <button type="submit" class="bp-btn bp-btn-primary" wire:loading.attr="disabled">Réaffecter</button>
-                </div>
-            </form>
-        </x-ui.modal>
-    @endif
 </div>

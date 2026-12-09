@@ -20,6 +20,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
@@ -108,6 +109,30 @@ class Fiche extends Component
         $this->reset('motif', 'cible', 'motDePasse');
         $this->resetValidation();
         $this->action = $action;
+    }
+
+    /**
+     * Action confirmée dans une fenêtre SweetAlert2 : les valeurs saisies (motif, pair cible, mot de passe) arrivent ici,
+     * puis les mêmes contrôles serveur que la fenêtre historique s'appliquent (autorisation, règles métier, mot de passe).
+     *
+     * @param  array<string, mixed>  $valeurs
+     */
+    public function executer(string $action, array $valeurs = []): void
+    {
+        $this->demander($action);
+        $texte = static fn (string $cle): string => is_string($valeurs[$cle] ?? null) ? mb_substr(trim($valeurs[$cle]), 0, 255) : '';
+        $this->motif = $texte('motif');
+        $this->cible = $texte('cible');
+        $this->motDePasse = is_string($valeurs['motDePasse'] ?? null) ? $valeurs['motDePasse'] : '';
+        try {
+            app()->call($this->confirmer(...));
+        } catch (ValidationException $e) {
+            $this->dispatch('toast', type: 'error', message: (string) collect($e->errors())->flatten()->first());
+        }
+        if ($this->getErrorBag()->isNotEmpty()) {
+            $this->dispatch('toast', type: 'error', message: (string) $this->getErrorBag()->first());
+        }
+        $this->annuler();
     }
 
     public function annuler(): void
@@ -202,7 +227,7 @@ class Fiche extends Component
         $this->authorize('view', $pair);
         $this->normaliser();
 
-        $donnees = ['pair' => $pair, 'evenements' => self::EVENEMENTS];
+        $donnees = ['pair' => $pair, 'evenements' => self::EVENEMENTS, 'cibles' => collect()];
         $donnees['compteurs'] = [
             'victimes' => Victime::query()->where('pair_referent_id', $pair->id)->count(),
             'cas_ouverts' => Cas::query()->where('pair_responsable_id', $pair->id)->where('statut', '!=', StatutCas::Clos->value)->count(),
@@ -222,7 +247,7 @@ class Fiche extends Component
             default => null,
         };
 
-        if ($this->action === 'reaffecter') {
+        if ($this->onglet === 'profil') {
             $donnees['cibles'] = User::query()->pairs()->where('statut', StatutUtilisateur::Actif->value)->where('id', '!=', $pair->id)
                 ->orderBy('nom')->orderBy('prenom')->limit(300)->get(['id', 'ulid', 'prenom', 'nom', 'ville']);
         }

@@ -42,11 +42,13 @@
                 <form method="POST" action="{{ route('two-factor.disable') }}">
                     @csrf
                     @method('DELETE')
-                    <button type="submit" class="bp-btn bp-btn-danger">Désactiver</button>
+                    <x-ui.confirm-btn submit class="bp-btn bp-btn-danger" :config="['titre' => 'Désactiver la double authentification ?', 'texte' => 'Votre compte sera moins protégé : un mot de passe volé suffira pour vous connecter.', 'confirmer' => 'Désactiver', 'danger' => true]">Désactiver</x-ui.confirm-btn>
                 </form>
             @endunless
         @endif
     </section>
+
+    <livewire:profil.photo />
 
     <section class="bp-card bp-card-app mt-6" aria-labelledby="titre-appareils">
         <h2 id="titre-appareils">Appareils connectés</h2>
@@ -60,7 +62,7 @@
                        @if ($erreur) aria-invalid="true" aria-describedby="password-appareils-err" @endif>
                 @if ($erreur) <p class="bp-error" id="password-appareils-err" role="alert">{{ $erreur }}</p> @endif
             </div>
-            <button type="submit" class="bp-btn bp-btn-secondary">Déconnecter mes autres appareils</button>
+            <x-ui.confirm-btn submit class="bp-btn bp-btn-secondary" :config="['titre' => 'Déconnecter vos autres appareils ?', 'texte' => 'Tous vos autres navigateurs et appareils seront déconnectés. Cet appareil reste connecté.', 'confirmer' => 'Déconnecter']">Déconnecter mes autres appareils</x-ui.confirm-btn>
         </form>
     </section>
 </x-layouts.app>

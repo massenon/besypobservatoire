@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Notifications;
 
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Auth\CanResetPassword;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
@@ -16,6 +17,7 @@ final class ReinitialisationMotDePasse extends Notification implements ShouldQue
 
     public function __construct(private readonly string $token) {}
 
+    /** @return list<string> */
     public function via(object $notifiable): array
     {
         return ['mail'];
@@ -23,7 +25,7 @@ final class ReinitialisationMotDePasse extends Notification implements ShouldQue
 
     public function toMail(object $notifiable): MailMessage
     {
-        $url = route('password.reset', ['token' => $this->token, 'email' => $notifiable->getEmailForPasswordReset()]);
+        $url = route('password.reset', ['token' => $this->token, 'email' => $notifiable instanceof CanResetPassword ? $notifiable->getEmailForPasswordReset() : '']);
         $minutes = (int) config('auth.passwords.'.config('auth.defaults.passwords').'.expire');
 
         return (new MailMessage)

@@ -58,9 +58,8 @@
                     </div>
                     @can('traiter', $demande)
                         <div class="row-actions">
-                            <button type="button" class="bp-btn bp-btn-primary bp-btn-sm" wire:click="demander('{{ $u->ulid }}', 'approuver')"
-                                    @disabled(! $u->email_verified_at) @if (! $u->email_verified_at) aria-describedby="aide-{{ $u->ulid }}" @endif>Approuver</button>
-                            <button type="button" class="bp-btn bp-btn-secondary bp-btn-sm" wire:click="demander('{{ $u->ulid }}', 'refuser')">Refuser</button>
+                            <x-ui.confirm-btn class="bp-btn bp-btn-primary bp-btn-sm" :config="\App\Support\Confirmation::fenetre('Approuver la demande de '.$u->nomComplet().' ?', 'Le compte devient actif et la personne reçoit un e-mail. Elle aura accès à ses propres dossiers uniquement.', 'Approuver', 'executer', [$u->ulid, 'approuver'])" :disabled="! $u->email_verified_at" :aria-describedby="$u->email_verified_at ? null : 'aide-'.$u->ulid">Approuver</x-ui.confirm-btn>
+                            <x-ui.confirm-btn class="bp-btn bp-btn-secondary bp-btn-sm" :config="\App\Support\Confirmation::fenetre('Refuser la demande de '.$u->nomComplet().' ?', 'Le motif est communiqué à la personne par e-mail. Vous pourrez la réautoriser plus tard depuis la liste des demandes traitées.', 'Refuser la demande', 'executer', [$u->ulid, 'refuser'], true, [\App\Support\Confirmation::zone('motif', 'Motif du refus', true)])">Refuser</x-ui.confirm-btn>
                         </div>
                         @if (! $u->email_verified_at)
                             <p class="bp-hint demande-aide" id="aide-{{ $u->ulid }}">Approbation possible une fois l'adresse e-mail confirmée.</p>
@@ -68,7 +67,7 @@
                     @endcan
                     @can('reautoriser', $demande)
                         <div class="row-actions">
-                            <button type="button" class="bp-btn bp-btn-secondary bp-btn-sm" wire:click="reautoriser('{{ $u->ulid }}')" wire:loading.attr="disabled">Réautoriser la demande</button>
+                            <x-ui.confirm-btn class="bp-btn bp-btn-secondary bp-btn-sm" :config="\App\Support\Confirmation::fenetre('Réautoriser la demande de '.$u->nomComplet().' ?', 'La demande et le compte repassent en attente : la personne n\'a toujours aucun accès tant qu\'une nouvelle décision n\'est pas prise.', 'Réautoriser', 'reautoriserConfirmee', [$u->ulid])">Réautoriser la demande</x-ui.confirm-btn>
                         </div>
                     @endcan
                 </li>
@@ -84,32 +83,4 @@
         @endif
     @endif
 
-    @if ($cibleDemande)
-        @php($nomCible = $cibleDemande->user->nomComplet())
-        @if ($action === 'refuser')
-            <x-ui.modal id="dlg-decision" :titre="'Refuser la demande de '.$nomCible" decrit="Le motif est communiqué à la personne par e-mail. Vous pourrez la réautoriser plus tard depuis la liste des demandes traitées.">
-                <form wire:submit="confirmer" novalidate>
-                    <div class="bp-field">
-                        <label class="bp-label" for="f-motif">Motif du refus <span class="bp-req">(obligatoire)</span></label>
-                        <textarea class="bp-input" id="f-motif" wire:model="motif" maxlength="255" required aria-required="true" autofocus
-                                  @error('motif') aria-invalid="true" aria-describedby="f-motif-err" @enderror></textarea>
-                        @error('motif') <p class="bp-error" id="f-motif-err">{{ $message }}</p> @enderror
-                    </div>
-                    <div class="bp-dialog-actions">
-                        <button type="button" class="bp-btn bp-btn-secondary" wire:click="annuler">Annuler</button>
-                        <button type="submit" class="bp-btn bp-btn-danger" wire:loading.attr="disabled">Refuser la demande</button>
-                    </div>
-                </form>
-            </x-ui.modal>
-        @else
-            <x-ui.modal id="dlg-decision" :titre="'Approuver la demande de '.$nomCible" decrit="Le compte devient actif et la personne reçoit un e-mail. Elle aura accès à ses propres dossiers uniquement.">
-                <form wire:submit="confirmer">
-                    <div class="bp-dialog-actions">
-                        <button type="button" class="bp-btn bp-btn-secondary" wire:click="annuler" autofocus>Annuler</button>
-                        <button type="submit" class="bp-btn bp-btn-primary" wire:loading.attr="disabled">Approuver</button>
-                    </div>
-                </form>
-            </x-ui.modal>
-        @endif
-    @endif
 </div>

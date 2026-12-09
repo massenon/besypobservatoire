@@ -41,7 +41,8 @@ find /home/COMPTE/sauvegardes -name 'bd-*.enc' -mtime +35 -delete
 ```
 - Les identifiants viennent d'un fichier `~/.my.cnf` (droits 600) ou de variables lues depuis le `.env` : jamais en clair dans la crontab ni dans un dépôt ; la clé de chiffrement est stockée hors serveur et copiée dans un coffre.
 - Copie hors hébergement (autre fournisseur ou poste de BESYP) au moins hebdomadaire ; conservation 35 jours (EX-CNF-17).
-- Sauvegarder aussi `storage/app/private` (pièces jointes, consentements signés) et `APP_KEY`.
+- Sauvegarder aussi `storage/app/private` (pièces jointes, consentements signés), `APP_KEY` et `BESYPO_HASH_KEY` (décision D-30).
+- **Clés (risque R-08)** : `APP_KEY` chiffre les identités, adresses, récits et noms de fichiers ; `BESYPO_HASH_KEY` calcule les empreintes de recherche (nom, téléphone, e-mail) et de doublon. Les copier dans un coffre hors serveur, séparément des sauvegardes de base ; ne jamais les régénérer sur une base qui contient des données. Perdre `APP_KEY` rend les données illisibles ; changer `BESYPO_HASH_KEY` impose de recalculer les empreintes (la recherche exacte et les doublons ne trouvent plus rien jusque-là).
 - Test de restauration obligatoire avant la mise en service (phase 11) : déchiffrer, importer dans une base vide, vérifier la connexion et le déchiffrement d'un champ.
 
 ## 5. Vérifications après déploiement

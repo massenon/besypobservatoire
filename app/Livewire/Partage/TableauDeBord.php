@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Livewire\Partage;
 
+use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -18,7 +19,7 @@ class TableauDeBord extends Component
         $this->authorize('tableau_bord.voir');
     }
 
-    public function render()
+    public function render(): View
     {
         return view('livewire.partage.tableau-de-bord', ['user' => auth()->user()]);
     }

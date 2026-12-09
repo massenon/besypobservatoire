@@ -12,6 +12,7 @@ use App\Domain\Enums\DecisionDemande;
 use App\Models\DemandeAcces;
 use Illuminate\Contracts\View\View;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
@@ -76,6 +77,29 @@ class Index extends Component
 
         $reautoriser->handle($demande, $admin);
         $this->dispatch('toast', type: 'success', message: "La demande de {$demande->user->nomComplet()} est rouverte : elle est de nouveau à traiter.");
+    }
+
+    /**
+     * Décision confirmée dans une fenêtre SweetAlert2 : approuver ou refuser (avec motif).
+     *
+     * @param  array<string, mixed>  $valeurs
+     */
+    public function executer(string $ulid, string $action, array $valeurs = []): void
+    {
+        $this->demander($ulid, $action);
+        $this->motif = is_string($valeurs['motif'] ?? null) ? mb_substr(trim($valeurs['motif']), 0, 255) : '';
+        try {
+            app()->call($this->confirmer(...));
+        } catch (ValidationException $e) {
+            $this->dispatch('toast', type: 'error', message: (string) collect($e->errors())->flatten()->first());
+            $this->annuler();
+        }
+    }
+
+    /** @param array<string, mixed> $valeurs */
+    public function reautoriserConfirmee(string $ulid, array $valeurs = []): void
+    {
+        $this->reautoriser($ulid, app(ReautoriserDemandeInscription::class));
     }
 
     public function annuler(): void
