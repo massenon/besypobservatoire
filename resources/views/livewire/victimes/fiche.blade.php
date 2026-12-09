@@ -82,6 +82,14 @@
                         <div><dt>Téléphone</dt><dd>{{ $victime->representant_legal['telephone'] ?? '—' }}</dd></div>
                     </dl>
                 @endif
+                @if ($victime->estMineur() && $victime->contexte_protection)
+                    <h2 class="mb-4">Contexte de protection</h2>
+                    <dl class="recap">
+                        <div><dt>Scolarisation</dt><dd>{{ $victime->contexte_protection['scolarisation'] ?? '—' }}</dd></div>
+                        <div><dt>Situation familiale</dt><dd>{{ $victime->contexte_protection['famille'] ?? '—' }}</dd></div>
+                        <div><dt>Adulte de confiance</dt><dd>{{ $victime->contexte_protection['adulte_confiance'] ?? '—' }}</dd></div>
+                    </dl>
+                @endif
                 @if ($voirSensibles && ($victime->orientation_sexuelle || $victime->identite_genre))
                     <h2 class="mb-4">Données sensibles (consenties)</h2>
                     <dl class="recap">
@@ -96,12 +104,12 @@
             </div>
         @elseif ($onglet === 'cas')
             <div class="row-actions mb-4">
-                @if (\Illuminate\Support\Facades\Route::has($zone.'.cas.creer') && ! $supprimee)
+                @if (! $supprimee && $victime->consentement_actif)
                     <a class="bp-btn bp-btn-primary bp-btn-sm" href="{{ route($zone.'.cas.creer', ['victime' => $victime->ulid]) }}" wire:navigate>Déclarer un cas</a>
                 @endif
             </div>
             @if ($cas->isEmpty())
-                <div class="bp-card bp-card-app" role="status"><h2>Aucun cas</h2><p class="bp-hint">Aucun cas n'est encore rattaché à cette personne. La déclaration de cas arrive avec la phase « Cas et suivi ».</p></div>
+                <div class="bp-card bp-card-app" role="status"><h2>Aucun cas</h2><p class="bp-hint">Aucun cas n'est encore rattaché à cette personne.</p></div>
             @else
                 <div class="table-wrap">
                     <table class="bp-table bp-table-stack">
@@ -110,7 +118,7 @@
                         <tbody>
                             @foreach ($cas as $c)
                                 <tr wire:key="c-{{ $c->ulid }}">
-                                    <td data-label="Numéro"><strong>{{ $c->numero }}</strong></td>
+                                    <td data-label="Numéro"><a class="pair-nom" href="{{ route($zone.'.cas.show', $c->ulid) }}" wire:navigate>{{ $c->numero }}</a></td>
                                     <td data-label="Faits">{{ $c->date_faits->translatedFormat('j M Y') }}</td>
                                     <td data-label="Catégorie">{{ $c->categorie->libelle }}</td>
                                     <td data-label="Violence">{{ $c->typeViolence->libelle }}</td>

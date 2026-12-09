@@ -27,6 +27,11 @@ final class PieceJointePolicy
     {
         $objet = $piece->attachable;
 
-        return ($objet instanceof Victime || $objet instanceof Cas) && $user->can('update', $objet);
+        if ($objet instanceof Cas) {
+            // Pièce d'un cas : l'administrateur, ou la personne qui l'a ajoutée.
+            return $user->can('gererPieces', $objet) && ($user->estAdmin() || $piece->ajoute_par_id === $user->id);
+        }
+
+        return $objet instanceof Victime && $user->can('update', $objet);
     }
 }

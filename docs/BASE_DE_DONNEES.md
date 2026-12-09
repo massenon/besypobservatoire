@@ -297,6 +297,9 @@ Pas de suppression physique si utilisé (RG-010) ; pas de SoftDeletes (désactiv
 | heure_faits | time | null | `cas.time_cas` |
 | lieu | varchar(150) | null | |
 | recit | longtext | NN [C] | `cas.message_cas` |
+| danger_imminent | boolean | NN défaut 0, IDX | Phase 5 : indicateur de sécurité immédiate |
+| mesures_protection | text | null [C] | Phase 5 : mesures de protection mises en place |
+| signalement | text | null [C] | Phase 5 : trace JSON (date, autorité, référence, auteur), admin seulement |
 | ouvert_le | timestamp | NN | |
 | clos_le | timestamp | null, IDX | |
 | derniere_activite_le | timestamp | null, IDX | Relances |

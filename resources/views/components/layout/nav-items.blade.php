@@ -18,6 +18,10 @@
         $zoneVictimes = $u->estAdmin() ? 'admin' : 'pair';
         $liens[] = ['route' => $zoneVictimes.'.victimes.index', 'label' => $u->estAdmin() ? 'Victimes' : 'Mes victimes', 'icon' => 'user', 'pattern' => $zoneVictimes.'.victimes.*'];
     }
+    if ($u?->can('cas.voir')) {
+        $zoneCas = $u->estAdmin() ? 'admin' : 'pair';
+        $liens[] = ['route' => $zoneCas.'.cas.index', 'label' => $u->estAdmin() ? 'Cas' : 'Mes cas', 'icon' => 'folder', 'pattern' => $zoneCas.'.cas.*'];
+    }
     if ($u?->estAdmin() && $u->can('referentiels.voir')) {
         $liens[] = ['route' => 'admin.referentiels.index', 'label' => 'Référentiels', 'icon' => 'cog', 'pattern' => 'admin.referentiels.*'];
     }

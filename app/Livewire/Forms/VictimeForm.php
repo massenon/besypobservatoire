@@ -53,6 +53,12 @@ class VictimeForm extends Form
 
     public string $repTelephone = '';
 
+    public string $ctxScolarisation = '';
+
+    public string $ctxFamille = '';
+
+    public string $ctxAdulte = '';
+
     public string $orientation = '';
 
     public string $identite = '';
@@ -81,6 +87,9 @@ class VictimeForm extends Form
             'repTelephone' => ['nullable', 'regex:/^\+[1-9]\d{7,14}$/'],
             'orientation' => ['nullable', 'string', 'max:100'],
             'identite' => ['nullable', 'string', 'max:100'],
+            'ctxScolarisation' => ['nullable', 'string', 'max:150'],
+            'ctxFamille' => ['nullable', 'string', 'max:255'],
+            'ctxAdulte' => ['nullable', 'string', 'max:255'],
         ];
 
         return match ($etape) {
@@ -117,7 +126,7 @@ class VictimeForm extends Form
     {
         $this->telephone = $this->normaliserTelephone($this->telephone);
         $this->repTelephone = $this->normaliserTelephone($this->repTelephone);
-        foreach (['prenom', 'nom', 'profession', 'ville', 'region', 'pays', 'adresse', 'repNom', 'repLien', 'orientation', 'identite', 'email'] as $champ) {
+        foreach (['prenom', 'nom', 'profession', 'ville', 'region', 'pays', 'adresse', 'repNom', 'repLien', 'orientation', 'identite', 'email', 'ctxScolarisation', 'ctxFamille', 'ctxAdulte'] as $champ) {
             $this->{$champ} = trim((string) preg_replace('/\s+/u', ' ', $this->{$champ}));
         }
     }
@@ -170,6 +179,10 @@ class VictimeForm extends Form
         $this->repNom = (string) ($rep['nom'] ?? '');
         $this->repLien = (string) ($rep['lien'] ?? '');
         $this->repTelephone = (string) ($rep['telephone'] ?? '');
+        $ctx = $victime->contexte_protection ?? [];
+        $this->ctxScolarisation = (string) ($ctx['scolarisation'] ?? '');
+        $this->ctxFamille = (string) ($ctx['famille'] ?? '');
+        $this->ctxAdulte = (string) ($ctx['adulte_confiance'] ?? '');
         $this->orientation = (string) $victime->orientation_sexuelle;
         $this->identite = (string) $victime->identite_genre;
     }
@@ -184,6 +197,11 @@ class VictimeForm extends Form
         $ou = static fn (string $v): ?string => $v === '' ? null : $v;
         $representant = array_filter(['nom' => $this->repNom, 'lien' => $this->repLien, 'telephone' => $this->repTelephone], static fn (string $v): bool => $v !== '');
 
+        // Contexte de protection : facultatif, chiffré, uniquement pour une personne mineure (PROPOSITION_MINEURS §5).
+        $contexte = $this->trancheRetenue()->estMineur()
+            ? array_filter(['scolarisation' => $this->ctxScolarisation, 'famille' => $this->ctxFamille, 'adulte_confiance' => $this->ctxAdulte], static fn (string $v): bool => $v !== '')
+            : [];
+
         return [
             'prenom' => $this->prenom, 'nom' => $this->nom, 'genre' => $this->genre,
             'date_naissance' => $ou($this->dateNaissance), 'tranche_age' => $this->trancheAge, 'situation_matrimoniale' => $this->situation,
@@ -192,6 +210,7 @@ class VictimeForm extends Form
             'orientation_sexuelle' => $sensibles ? $ou($this->orientation) : null,
             'identite_genre' => $sensibles ? $ou($this->identite) : null,
             'representant_legal' => $representant === [] ? null : $representant,
+            'contexte_protection' => $contexte === [] ? null : $contexte,
         ];
     }
 }

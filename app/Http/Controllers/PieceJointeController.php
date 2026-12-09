@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Models\Cas;
 use App\Models\PieceJointe;
 use App\Models\User;
 use App\Models\Victime;
@@ -30,7 +31,7 @@ final class PieceJointeController extends Controller
 
         $objet = $piece->attachable;
         Journal::gestion('acces', 'piece.telechargee', $utilisateur, $objet, ['type' => $piece->type->value, 'mime' => $piece->mime]);
-        if ($objet instanceof Victime && $objet->estMineur()) {
+        if (($objet instanceof Victime && $objet->estMineur()) || ($objet instanceof Cas && $objet->victime->estMineur())) {
             Journal::gestion('acces', 'piece.telechargee_mineur', $utilisateur, $objet);
         }
 

@@ -379,3 +379,15 @@
     #panneau .recap dt { min-width: 12rem; }
     @media (max-width: 639px) { #panneau .recap dt { min-width: 0; width: 100%; } }
 }
+
+@layer components {
+    /* Chronologie des suivis (fiche cas) */
+    .chrono { list-style: none; margin: 0 0 1.5rem; padding: 0 0 0 1rem; border-left: 3px solid var(--border-soft); display: grid; gap: 1rem; }
+    .chrono-item { position: relative; padding: .75rem 1rem; background: var(--color-paper); border: 1px solid var(--border-soft); border-radius: var(--radius-card-app); overflow-wrap: anywhere; }
+    .chrono-item::before { content: ''; position: absolute; left: calc(-1rem - 8px); top: 1.1rem; width: 13px; height: 13px; border-radius: 999px; background: var(--color-violet); border: 3px solid var(--color-paper); }
+    .chrono-tete { display: flex; flex-wrap: wrap; gap: .25rem .75rem; align-items: center; margin-bottom: .5rem; }
+    .chrono-item p { margin: 0 0 .5rem; }
+    .recit { padding: 1rem; background: var(--color-soft); border-radius: var(--radius-ctl); margin-bottom: 1rem; }
+    .recit-texte { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+    @media (max-width: 639px) { .chrono { padding-left: .75rem; } .chrono-item::before { left: calc(-.75rem - 8px); } }
+}

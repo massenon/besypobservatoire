@@ -13,6 +13,9 @@ use App\Livewire\Admin\Parametres\Index as ParametresIndex;
 use App\Livewire\Admin\Referentiels\Index as ReferentielsIndex;
 use App\Livewire\Auth\Inscription;
 use App\Livewire\Auth\Invitation;
+use App\Livewire\Cas\Fiche as FicheCas;
+use App\Livewire\Cas\Formulaire as FormulaireCas;
+use App\Livewire\Cas\Index as CasIndex;
 use App\Livewire\Partage\TableauDeBord;
 use App\Livewire\Victimes\Fiche as FicheVictime;
 use App\Livewire\Victimes\Formulaire as FormulaireVictime;
@@ -69,6 +72,10 @@ Route::middleware(['auth', 'verified', 'active', '2fa.required'])->group(functio
         Route::get('/victimes/nouvelle', FormulaireVictime::class)->middleware('permission:victimes.creer')->name('victimes.creer');
         Route::get('/victimes/{victime}/modifier', FormulaireVictime::class)->where('victime', '[0-9A-Za-z]{26}')->middleware('permission:victimes.modifier')->name('victimes.modifier');
         Route::get('/victimes/{victime}', FicheVictime::class)->where('victime', '[0-9A-Za-z]{26}')->middleware('permission:victimes.consulter')->name('victimes.show');
+        Route::get('/cas', CasIndex::class)->middleware('permission:cas.voir')->name('cas.index');
+        Route::get('/cas/nouveau', FormulaireCas::class)->middleware('permission:cas.creer')->name('cas.creer');
+        Route::get('/cas/{cas}/modifier', FormulaireCas::class)->where('cas', '[0-9A-Za-z]{26}')->middleware('permission:cas.modifier')->name('cas.modifier');
+        Route::get('/cas/{cas}', FicheCas::class)->where('cas', '[0-9A-Za-z]{26}')->middleware('permission:cas.consulter')->name('cas.show');
     });
 
     Route::middleware('role:admin|super_admin')->prefix('admin')->name('admin.')->group(function () {
@@ -81,6 +88,10 @@ Route::middleware(['auth', 'verified', 'active', '2fa.required'])->group(functio
         Route::get('/victimes/nouvelle', FormulaireVictime::class)->middleware('permission:victimes.creer')->name('victimes.creer');
         Route::get('/victimes/{victime}/modifier', FormulaireVictime::class)->where('victime', '[0-9A-Za-z]{26}')->middleware('permission:victimes.modifier')->name('victimes.modifier');
         Route::get('/victimes/{victime}', FicheVictime::class)->where('victime', '[0-9A-Za-z]{26}')->middleware('permission:victimes.consulter')->name('victimes.show');
+        Route::get('/cas', CasIndex::class)->middleware('permission:cas.voir')->name('cas.index');
+        Route::get('/cas/nouveau', FormulaireCas::class)->middleware('permission:cas.creer')->name('cas.creer');
+        Route::get('/cas/{cas}/modifier', FormulaireCas::class)->where('cas', '[0-9A-Za-z]{26}')->middleware('permission:cas.modifier')->name('cas.modifier');
+        Route::get('/cas/{cas}', FicheCas::class)->where('cas', '[0-9A-Za-z]{26}')->middleware('permission:cas.consulter')->name('cas.show');
         Route::get('/referentiels', ReferentielsIndex::class)->middleware('permission:referentiels.voir')->name('referentiels.index');
         Route::get('/parametres', ParametresIndex::class)->middleware('permission:parametres.voir')->name('parametres.index');
         Route::get('/demandes-inscription', DemandesInscription::class)->middleware('permission:pairs.approuver')->name('demandes.index');

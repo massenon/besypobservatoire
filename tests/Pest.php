@@ -7,11 +7,16 @@ use App\Domain\Enums\MoyenRecueil;
 use App\Domain\Enums\RoleUtilisateur;
 use App\Domain\Enums\StatutUtilisateur;
 use App\Livewire\Auth\Inscription;
+use App\Models\Cas;
+use App\Models\CategorieCas;
 use App\Models\Consentement;
 use App\Models\DemandeAcces;
 use App\Models\TexteConsentement;
+use App\Models\TypeService;
+use App\Models\TypeViolence;
 use App\Models\User;
 use App\Models\Victime;
+use Database\Seeders\ReferentielsSeeder;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Database\Seeders\TexteConsentementSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -140,4 +145,55 @@ function victimePour(User $pair, array $attributs = []): Victime
     ])->save();
 
     return $victime->fresh();
+}
+
+/** Référentiels de base (catégories, violences, services) nécessaires à tout cas. */
+function referentielsDeBase(): void
+{
+    test()->seed(ReferentielsSeeder::class);
+}
+
+/**
+ * Données valides d'un cas pour les Actions (récit synthétique, jamais réel).
+ *
+ * @return array<string, mixed>
+ */
+function donneesCas(array $surcharge = []): array
+{
+    referentielsDeBase();
+
+    return array_merge([
+        'date_faits' => now()->subDays(3)->format('Y-m-d'),
+        'heure_faits' => '14:30',
+        'lieu' => 'Cotonou',
+        'categorie_id' => CategorieCas::query()->orderBy('id')->value('id'),
+        'type_violence_id' => TypeViolence::query()->orderBy('id')->value('id'),
+        'recit' => 'Récit synthétique de test, sans aucune donnée réelle.',
+        'priorite' => 'normale',
+        'danger_imminent' => false,
+        'mesures_protection' => null,
+    ], $surcharge);
+}
+
+/** Identifiants de services (au moins un) pour les Actions. */
+function servicesCas(int $combien = 1): array
+{
+    referentielsDeBase();
+
+    return TypeService::query()->orderBy('id')->limit($combien)->pluck('id')->map(fn ($i) => (int) $i)->all();
+}
+
+/** Cas synthétique ouvert, rattaché à une victime consentante du pair donné (services inclus). */
+function casPour(User $pair, array $attributs = [], ?Victime $victime = null): Cas
+{
+    referentielsDeBase();
+    $victime ??= victimePour($pair);
+    $cas = Cas::factory()->pourVictime($victime)->create($attributs + [
+        'categorie_id' => CategorieCas::query()->orderBy('id')->value('id'),
+        'type_violence_id' => TypeViolence::query()->orderBy('id')->value('id'),
+        'derniere_activite_le' => now(),
+    ]);
+    $cas->typesService()->sync(servicesCas());
+
+    return $cas->fresh();
 }

@@ -36,7 +36,10 @@ use Illuminate\Support\Carbon;
  * @property Carbon $date_faits
  * @property ?string $heure_faits
  * @property ?string $lieu
+ * @property bool $danger_imminent
  * @property string $recit
+ * @property ?string $mesures_protection
+ * @property ?array<string, mixed> $signalement
  * @property Carbon $ouvert_le
  * @property ?Carbon $clos_le
  * @property ?Carbon $derniere_activite_le
@@ -47,13 +50,15 @@ use Illuminate\Support\Carbon;
  * @property-read CategorieCas $categorie
  * @property-read TypeViolence $typeViolence
  */
-#[Fillable(['date_faits', 'heure_faits', 'lieu', 'recit', 'priorite'])]
+#[Fillable(['date_faits', 'heure_faits', 'lieu', 'recit', 'priorite', 'danger_imminent', 'mesures_protection'])]
 class Cas extends Model
 {
     /** @use HasFactory<CasFactory> */
     use AUnUlid, HasFactory, SoftDeletes;
 
     protected $table = 'cas';
+
+    protected $attributes = ['statut' => 'ouvert', 'priorite' => 'normale', 'danger_imminent' => false];
 
     protected static function booted(): void
     {
@@ -67,6 +72,9 @@ class Cas extends Model
     {
         return [
             'recit' => 'encrypted',
+            'mesures_protection' => 'encrypted',
+            'signalement' => 'encrypted:array',
+            'danger_imminent' => 'boolean',
             'statut' => StatutCas::class,
             'priorite' => PrioriteCas::class,
             'date_faits' => 'date',

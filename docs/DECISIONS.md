@@ -188,5 +188,26 @@ Les routes `/pair/victimes` et `/admin/victimes` servent les mêmes composants :
 ### ADR-035 : Larastan niveau 8
 `phpstan.neon` passe au niveau 8 pour tout `app`, `routes` et `database` ; les anciennes violations (Inscription, TableauDeBord, ContexteImport, notifications, contrôleur de session, fabriques) sont corrigées par des types, jamais par des `@phpstan-ignore` ni une baseline.
 
+## 2 sexies. Décisions de la session du 2026-12-09 (phase 5 : cas et suivi)
+
+| Réf. | Décision | Effet |
+|---|---|---|
+| D-31 | **Décisions D-21 à D-24 confirmées par l'utilisateur** : réaffectation = tout transféré ; archivage bloqué par cas non clos ET victimes ; formation « mineurs » attestée par un administrateur ; 2FA dès la première connexion selon le paramètre ; la victime n'accède jamais à l'application. | Aucun changement de code. |
+| D-32 | **Le pair responsable d'un cas est toujours le pair référent de la personne** (pas de choix libre à la déclaration). Un cas ne se sépare jamais de sa fiche : le changement de référent (D-21) emporte les cas. | `DeclarerCas` ; référent inactif = déclaration refusée avec message. |
+| D-33 | **Pas de nouvelle information sans consentement actif** : déclaration d'un cas et ajout d'un suivi refusés si le consentement est retiré ; un changement de statut reste possible. | `DeclarerCas`, `AjouterSuivi`, `ActionCasRefusee::sansConsentement`. |
+| D-34 | **Un cas clos est en lecture seule** (modification, suivi, pièces refusés) pour tous, administrateurs compris ; la réouverture (admin, motif) le rend de nouveau modifiable. Clore exige un motif ; clore est refusé tant que l'âge de la personne est « non précisé » (PROPOSITION_MINEURS §1). | `ChangerStatutCas`, `ModifierCas`, `AjouterSuivi`, `GererPiecesCas`. |
+| D-35 | **Chaque changement de statut laisse un suivi technique** (qualification « Changement de statut » ou « Réouverture du cas », motif chiffré dans le texte) : la chronologie reste complète et le journal ne garde que « de » et « vers ». | `ChangerStatutCas`. |
+| D-36 | **Masquage d'un suivi** : admin seulement, motif obligatoire, réversible ; le contenu n'est jamais détruit ; le pair voit « masqué par un administrateur » sans le contenu. | `MasquerSuivi`, `SuiviCasPolicy` inchangée (aucune modification ni suppression pour personne). |
+| D-37 | **Pièces jointes d'un cas** : documents seulement (pas de photo), 20 au maximum, retrait par l'administrateur ou par la personne qui a ajouté la pièce ; lecture seule une fois le cas clos. | `GererPiecesCas`, `PieceJointePolicy`. |
+| D-38 | **Mineurs, ce qui est fait sans avis juridique** : indicateur « danger imminent » (tous les cas), mesures de protection (texte chiffré), contexte de protection de la personne (scolarisation, situation familiale, adulte de confiance : facultatifs, chiffrés, mineurs seulement), rubrique « signalement effectué » en simple trace (date, autorité, référence ; admin seulement). **Non fait, en attente du juriste** : obligation, délai et rappel de signalement, administrateur référent protection de l'enfance, procédure d'exception de consentement, fiche réflexe et numéros d'urgence, renouvellement annuel de la formation. | Migration `2026_12_09_000001`, `EnregistrerSignalement`, `VictimeForm`. |
+| D-39 | **Récit affiché à la demande** : bouton « Afficher le récit » qui journalise (`cas.recit_consulte`), propriété Livewire verrouillée ; l'ouverture du formulaire de modification journalise aussi. Les listes ne montrent jamais de récit. | `Cas\Fiche`, `Cas\Formulaire`. |
+| D-40 | **Onglet Messages de la fiche cas reporté à la phase 6** (la messagerie n'existe pas encore). | Fiche à 5 onglets. |
+
+### ADR-036 : machine d'états et verrouillage
+`Domain/Rules/TransitionsStatutCas` (ouvert -> en_cours -> transmis ; ouvert|en_cours|transmis -> clos ; clos -> en_cours) ne connaît aucune donnée. `ChangerStatutCas` relit le cas sous `lockForUpdate` : deux clics simultanés ne produisent qu'une transition. La date de clôture suit le statut (contrainte CHECK `clos_le` respectée). Les Actions revérifient la Policy (`Gate::forUser`) : une Action appelée hors d'un composant reste protégée.
+
+### ADR-037 : numérotation sous concurrence
+`GenerateurNumero` (verrou de ligne sur `sequences_numeros`) est éprouvé sur MySQL par `scripts/e2e/concurrence_cas.php` : 10 processus x 10 cas = 100 numéros distincts, plus la contrainte d'unicité `cas.numero`.
+
 ## 3. Documents mis à jour le 2026-12-07
 `docs/instructions/` alignés sur BASE_DE_DONNEES (ULID, statuts de cas, rôles), suppression du mode sombre, API Livewire 4, politique de session, chat interne, rétention. Voir les bandeaux « Mise à jour 2026-12-07 » en tête de chaque fichier modifié.

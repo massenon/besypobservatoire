@@ -80,6 +80,12 @@
                     </div>
                     <x-ui.lw-field name="form.repTelephone" label="Téléphone du représentant" type="tel" autocomplete="off" inputmode="tel" maxlength="20" />
                 </fieldset>
+                <fieldset class="bp-fieldset">
+                    <legend class="bp-label">Contexte de protection <span class="bp-hint">(facultatif, chiffré)</span></legend>
+                    <x-ui.lw-field name="form.ctxScolarisation" label="Scolarisation" autocomplete="off" maxlength="150" hint="Niveau ou situation, sans nom d'établissement." />
+                    <x-ui.lw-field name="form.ctxFamille" label="Situation familiale" autocomplete="off" maxlength="255" />
+                    <x-ui.lw-field name="form.ctxAdulte" label="Adulte de confiance" autocomplete="off" maxlength="255" hint="Lien seulement (tante, enseignant…), sans nom ni numéro." />
+                </fieldset>
             @endif
             @if ($doublons['visibles']->isNotEmpty() || $doublons['masques'] > 0)
                 @include('livewire.victimes.partiels.doublon', ['doublons' => $doublons, 'zone' => $zone])
