@@ -14,6 +14,16 @@
     @if ($description !== '')
         <meta name="description" content="{{ $description }}">
     @endif
+    @if ($neutre)
+        {{-- Écran neutre : aucune marque, y compris dans l'onglet. --}}
+        <link rel="icon" href="data:,">
+    @else
+        <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
+        <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('images/ganho/icone-appli-32.png') }}">
+        <link rel="apple-touch-icon" href="{{ asset('images/ganho/icone-appli-180.png') }}">
+        <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
+        <meta name="theme-color" content="rgb(11, 11, 20)">
+    @endif
     <link rel="preload" href="{{ Vite::asset('resources/fonts/Montserrat-latin-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles

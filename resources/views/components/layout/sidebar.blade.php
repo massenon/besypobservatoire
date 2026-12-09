@@ -1,6 +1,7 @@
 <div class="app-sidebar on-dark">
     <a href="{{ route('tableau-de-bord') }}" wire:navigate class="side-brand" title="BESYP Observatoire">
-        <x-ui.icon name="shield" /><span class="side-brand-text">BESYP Observatoire</span>
+        <img src="{{ asset('images/ganho/icone-appli-96.png') }}" width="96" height="96" alt="" aria-hidden="true">
+        <span class="side-brand-text">BESYP <small>Observatoire</small></span>
     </a>
     <x-layout.nav-items />
     <div class="side-user mt-auto p-4 text-sm">

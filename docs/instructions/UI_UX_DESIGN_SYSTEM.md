@@ -1,50 +1,24 @@
 # UI / UX – Design system
 
-> **Mise à jour 2026-12-07** : pas de mode sombre ; statuts de cas `ouvert / en_cours / transmis / clos` ; identifiants publics ULID. Voir [DECISIONS.md](DECISIONS.md).
+> **Mise à jour 2026-12-09 : charte graphique GANHO v1.0** (ADR-038). Source de vérité : `C:\Projects\ganho\design-system\tokens\{tokens,components,fonts}.css` et la charte PDF. Les jetons `--gn-*` sont copiés dans `@theme static` de `resources/css/app.css` ; aucune valeur hexadécimale ailleurs (sauf e-mails et SVG). Pas de mode sombre dans l'espace administrateur (décision utilisateur) ; le thème sombre de la charte est défini mais non activé.
 
-Source de vérité : `C:\Projects\ganho\besyp-refonte\assets\css\refonte.css` (tokens `:root`), `assets/css/cookies.css`, `besyp-site`. Application = **Tailwind** dont le thème est branché sur ces tokens (jamais de valeur hexadécimale en dur dans une vue). L'espace privé est plus sobre que le site public : mêmes tokens, densité plus forte.
-
-## 1. Tokens
-### Couleurs (reprises de `refonte.css`)
-| Token CSS | Valeur | Usage |
-|---|---|---|
-| `--night` | `#0B0B14` | fond nuit, sidebar sombre, texte sur clair fort |
-| `--ink` | `#17132B` | texte principal |
-| `--muted` | `#55506B` | texte secondaire (contraste AA sur blanc) |
-| `--paper` | `#fff` | surfaces |
-| `--soft` | `#F8F1FF` | fonds de sections, lignes alternées, hover |
-| `--violet` | `#5B2BB8` | couleur primaire (boutons principaux, liens, état actif) |
-| `--indigo` | `#2B33C9` | focus, liens secondaires |
-| `--sky` | `#0A66E8` | information |
-| `--teal` / `--mint` | `#0F8B6D` | succès |
-| `--leaf` | `#2E7A12` | succès fort, positif |
-| `--sun` | `#FFBE05` | alerte douce, focus sur fond sombre |
-| `--flame` / `--orange` | `#D24E08` | avertissement |
-| `--red` | `#C8200E` | danger, suppression |
-| `--spectrum` | dégradé 8 couleurs | filet décoratif (1 seul par page, 4 px) |
-
-**Pas de mode sombre** (décision client 2026-12-07) : une seule palette claire, aucune classe `dark`, aucune bascule. Toute couleur d'état est vérifiée AA (ratio ≥ 4,5 texte, ≥ 3 UI).
-
-Tailwind (`tailwind.config.js` ou `@theme` v4) :
-```css
-@theme {
-  --color-night: #0B0B14; --color-ink: #17132B; --color-muted: #55506B;
-  --color-soft: #F8F1FF; --color-violet: #5B2BB8; --color-indigo: #2B33C9;
-  --color-sky: #0A66E8; --color-teal: #0F8B6D; --color-leaf: #2E7A12;
-  --color-sun: #FFBE05; --color-flame: #D24E08; --color-danger: #C8200E;
-  --font-sans: Montserrat, "Segoe UI", Roboto, Arial, sans-serif;
-  --radius-card: 28px; --radius-ctl: 12px; --radius-pill: 999px;
-  --shadow-card: 0 14px 40px rgba(23,19,43,.14);
-}
-```
-### Typographie
-Montserrat variable (100-900), **auto-hébergée** en WOFF2 `latin` + `latin-ext` (`font-display: swap`, `unicode-range` comme `refonte.css`), préchargement de la graisse variable latin uniquement. Échelle : corps 1rem/1.65 ; H1 `clamp(1.75rem, 2.2vw+1rem, 2.5rem)` 800 ; H2 1.5rem 700 ; H3 1.25rem 700 ; H4 1.0625rem 600 ; petit 0.875rem ; tableau 0.9375rem ; interdits : < 14 px, texte justifié, tout en capitales > 3 mots.
-### Espacements, rayons, ombres, bordures
-Échelle 4 px : 4, 8, 12, 16, 24, 32, 48, 64. Gouttières : 16 (mobile), 24 (tablette), 32 (desktop). Conteneur max 1200 px (public), 1440 (application). Rayons : cartes/modales 28 px sur public, **16 px** dans l'application (`--radius-card-app`), contrôles 12 px, pastilles 999 px. Ombres : carte `--shadow-card`, offcanvas `0 0 48px rgba(11,11,20,.35)`. Bordures : 1 px `rgba(23,19,43,.12)` (nuit : `.14` blanc) ; focus : `outline: 3px solid var(--indigo); outline-offset: 3px` (sur sombre : `--sun`).
+## 1. Jetons (résumé)
+| Rôle | Jeton | Valeur | Règle |
+|---|---|---|---|
+| Action, lien, focus | `--gn-primary` | Indigo `#2B33C9` | seule couleur d'action (sombre : `#8FA2FF`) |
+| Urgence | `--gn-danger` | SOS `#C8200E` | suppression, refus, erreur ; jamais décoratif |
+| Succès | `--gn-ok` | `#17703A` | |
+| Fonds | `--gn-bg`, `--gn-bg-soft` (lilas `#F8F1FF`), `--gn-bg-night` (`#0B0B14`) | | barre latérale, héros et pied de page en Nuit |
+| Texte | `--gn-text` `#17132B`, `--gn-text-muted` `#55506B` | | AAA sur blanc |
+| Décor | `--gn-spectrum`, `--gn-stripes` | spectre du logo | filet 4 px, bandes ; jamais porteur d'information, jamais sur SOS |
+| Extensions applicatives | `--gn-field-border` `#7D7794`, `--gn-orange-text` `#A84300` | | bordure de champ et texte d'avertissement conformes AA |
+Utilitaires Tailwind conservés et branchés sur ces jetons : `bg-paper`, `text-ink`, `bg-night`, `text-muted`, `bg-soft`, `font-head`, `shadow-card`.
+Typographie : **Montserrat 800** (titres, boutons, libellés, en-têtes), **Arial** (texte courant), Montserrat variable auto-hébergée (`resources/fonts`, latin préchargé). Échelle `--gn-fs-*` (h1 clamp 28-40 px). Formes : rayons 10 (contrôles) / 20 (cartes de l'application, champs) / 32 px (public, authentification, modales), boutons en pastille 48 px (sm 44 px), ombres `--gn-shadow-sm|md|lg`, espacement base 4 px. Mouvement : 120 / 200 / 320 ms, `transform` et `opacity` seulement ; `prefers-reduced-motion` ramène tout à 1 ms.
+Interdits (charte) : hexadécimal dans un composant, bordure colorée latérale sur une carte, texte dégradé sur fond clair, couleur seule pour un état, `outline: none` sans substitut, icône sans libellé.
 
 ## 2. Composants (classes `bp-*` via `@apply`, composants Blade `<x-ui.*>`)
 ### Boutons `<x-ui.button>`
-Variantes : `primary` (fond violet, texte blanc), `secondary` (bordure violet, fond transparent), `ghost`, `danger` (rouge, réservé aux suppressions), `link`. Tailles : `sm` 36 px, `md` 44 px (défaut), `lg` 52 px ; cible tactile ≥ 44 px (WCAG 2.5.8 : ≥ 24 px minimum absolu). États : hover (assombrit 8 %), focus-visible, active, `disabled` (aria-disabled + opacité .55, pas de `pointer-events` seul), `loading` (`wire:loading.attr="disabled"`, spinner, texte conservé). Une seule action `primary` par zone.
+Variantes (classes `bp-btn-*`) : `primary` (fond indigo, texte blanc), `secondary` (bordure indigo), `ghost`, `danger` (rouge SOS, suppressions et refus), `light` et `on-night` (sur fond Nuit). Tailles : `sm` 36 px, `md` 44 px (défaut), `lg` 52 px ; cible tactile ≥ 44 px (WCAG 2.5.8 : ≥ 24 px minimum absolu). États : hover (assombrit 8 %), focus-visible, active, `disabled` (aria-disabled + opacité .55, pas de `pointer-events` seul), `loading` (`wire:loading.attr="disabled"`, spinner, texte conservé). Une seule action `primary` par zone.
 ```blade
 <x-ui.button type="submit" variant="primary" wire:loading.attr="disabled" wire:target="save">
   <span wire:loading.remove wire:target="save">Enregistrer</span>
@@ -60,7 +34,7 @@ Label **visible** au-dessus (jamais placeholder seul), `for`/`id` liés, aide `a
 ### Cartes KPI `<x-ui.kpi>`
 Carte `paper`, titre 14 px muted, valeur 32 px 800, variation (flèche + texte, pas couleur seule), lien englobant (toute la carte cliquable : `<a>` avec nom accessible « Voir les cas ouverts : 12 »), icône décorative `aria-hidden`. Squelette pendant chargement.
 ### Badges de statut `<x-ui.badge>`
-`ouvert` (sky), `en_cours` (violet), `transmis` (flame), `clos` (leaf), `archive` (muted), `en_attente` (sun sur fond sombre texte night), `suspendu` (red). Toujours **icône + texte**. Contraste AA.
+`ouvert` (bleu), `en_cours` (violet), `transmis` (orange foncé), `clos` (vert), `archive` (gris-encre), `en_attente` (orange foncé), `suspendu` (rouge). Pastille teintée (11 % de la couleur), toujours **icône + texte**, contraste AA vérifié par axe-core.
 ### Offcanvas `<x-ui.offcanvas>` et modales `<x-ui.modal>`
 Voir MODAL_FORMULAIRE_CRUD_INSTRUCTION. Offcanvas droite 480 px (desktop), plein écran sous 768 px. Modale 560 px max, `<dialog>` natif.
 ### Autres
@@ -86,3 +60,6 @@ Chaque composant doit couvrir : repos, hover, focus, actif, désactivé, chargem
 - [ ] Montserrat servie localement, pas de requête Google Fonts.
 - [ ] axe-core : 0 violation sérieuse/critique sur 100 % des pages, .
 - [ ] Revue visuelle aux 4 largeurs (RESPONSIVE_BEHAVIOR_INSTRUCTION).
+
+## 8. Gabarits et marque (2026-12-09)
+Public : barre Nuit sticky à effet verre (logo à lettres blanches + « BESYP Observatoire »), héros Nuit avec cadre en arche (photo Pexels `photo-amitie.webp`, `alt` et `title`), sections alternées, pied de page Nuit. Authentification : deux volets (Nuit avec logo, accroche et arche ≥ 1024 px ; carte blanche 32 px), logo en couleur au-dessus de la carte sous 1024 px. Application : barre latérale Nuit (272 px, 76 px entre 1024 et 1279), entrée active en indigo plein, filet spectre 4 px en tête, barre du haut blanche, cartes 20 px à bordure fine. **Écran de masquage rapide : aucune marque** (D-43). E-mails : bandeau Nuit, logo PNG, filet spectre, bouton indigo (`resources/views/vendor/mail`). Icônes et manifeste : `public/images/ganho`, `public/manifest.webmanifest`. Écrans d'erreur : même carte, code en sur-titre.

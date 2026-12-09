@@ -127,6 +127,9 @@ Une tâche est terminée lorsque :
 - Tests : `tests/Feature/Cas/{DeclarationCas,AccesCroiseCas,StatutsEtSuivis,ListeEtPiecesCas}Test.php` (TS-02 étendu aux cas : 404 hors périmètre, IDOR, propriétés verrouillées, mineurs, corbeille ; 100 numéros distincts ; transitions ; suivi en ajout seul ; masquage ; atomicité ; journal sans identité ; pièces), `tests/Unit/TransitionsStatutCasTest.php` ; navigateur : `scripts/e2e/parcours_phase5.py` (axe-core A/AA et débordement aux 4 largeurs) et `scripts/e2e/concurrence_cas.php` (10 processus x 10 cas sur MySQL local = 100 numéros distincts).
 
 
+### Refonte : design system Ganho (2026-12-09) — FAIT
+Jetons et composants Ganho dans `resources/css/app.css`, polices auto-hébergées, logo, favicons et manifeste (`public/images/ganho`, `public/manifest.webmanifest`), gabarits (public, authentification en deux volets, application à barre latérale Nuit), toasts et confirmations SweetAlert2, e-mails, pages d'erreur. Logique métier, routes et policies inchangées. Voir ADR-038.
+
 ### Phase 6 : Chat et notifications
 **Livrables** : migration 17 ; conversations liées à un cas ou internes ; messages chiffrés, accusés de lecture, `wire:poll` adaptatif ; notifications in-app et e-mails minimaux (`NOTIFICATIONS_SYSTEM.md`) ; compteur de non-lus sans N+1 ; préférences ; rappels de cas sans suivi (commande planifiée).
 **Critère de sortie** : non-participant = 404 ; aucune donnée de victime dans les e-mails (test) ; messages non supprimables ; 2 requêtes maximum pour les compteurs de la barre latérale.

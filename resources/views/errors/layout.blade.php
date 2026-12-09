@@ -2,6 +2,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
+    <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
@@ -10,11 +11,12 @@
 </head>
 <body class="bg-paper text-ink">
     <a href="#contenu" class="skip-link">Aller au contenu</a>
+    <div class="spectrum-line" aria-hidden="true"></div>
     <div class="auth-wrap">
         <div class="auth-card text-center">
-            <p class="mb-6"><a href="{{ url('/') }}" class="pub-logo pub-logo-dark" title="BESYP Observatoire : accueil">BESYP Observatoire</a></p>
+            <p class="auth-brand auth-brand-always"><a href="{{ url('/') }}" title="BESYP Observatoire : accueil"><img src="{{ asset('images/ganho/logo-couleur-416w.webp') }}" width="416" height="132" alt="GANXÔ, logo" title="GANXÔ"></a></p>
             <main id="contenu" tabindex="-1">
-                <p class="bp-hint" aria-hidden="true">Erreur @yield('code')</p>
+                <p class="gn-eyebrow" aria-hidden="true">Erreur @yield('code')</p>
                 <h1 class="my-3">@yield('titre')</h1>
                 <p class="mb-6">@yield('message')</p>
                 @hasSection('actions')

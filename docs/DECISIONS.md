@@ -209,5 +209,19 @@ Les routes `/pair/victimes` et `/admin/victimes` servent les mêmes composants :
 ### ADR-037 : numérotation sous concurrence
 `GenerateurNumero` (verrou de ligne sur `sequences_numeros`) est éprouvé sur MySQL par `scripts/e2e/concurrence_cas.php` : 10 processus x 10 cas = 100 numéros distincts, plus la contrainte d'unicité `cas.numero`.
 
+## 2 septies. Décisions de la session du 2026-12-09 (refonte : design system Ganho)
+
+| Réf. | Décision | Effet |
+|---|---|---|
+| D-41 | **Adoption de la charte graphique GANHO v1.0** (remplace les jetons de `besyp-refonte`). Le nom de l'application reste « BESYP Observatoire ». | `resources/css/app.css`, gabarits, e-mails, favicons, manifeste. |
+| D-42 | **Pas de mode sombre dans l'espace administrateur** (décision utilisateur, confirmée). Les jetons sombres de la charte sont présents (`:root[data-theme='dark']`) mais aucun interrupteur n'existe ; rien n'est activé tant qu'une décision n'est pas prise pour l'espace pair. | Aucune bascule, aucun code JS. |
+| D-43 | **Le masquage rapide (Alt+Maj+M) reste sans aucune marque** : écran vide « Document », icône d'onglet vide (`data:,`), pas de filet spectre, pas de logo. Le verrouillage « normal » est restylé (icône cadenas, marque). | `layouts/base` (`neutre`), `.neutral-screen`. |
+
+### ADR-038 : adoption de la charte Ganho
+**Contexte.** Le design reprenait les jetons de `besyp-refonte` (violet = action, cartes 28 px, Montserrat partout). La charte Ganho v1.0 (`design-system/`) définit l'identité du réseau et ses composants.
+**Décision.** (1) Jetons `--gn-*` copiés tels quels dans `@theme static` (Tailwind 4) ; une passerelle `@theme inline` fait pointer les utilitaires (`bg-paper`, `text-ink`, `bg-night`…) vers les jetons sémantiques. (2) Indigo = seule couleur d'action (boutons, liens, focus, état actif) ; violet, bleu, vert, orange = décor et statuts ; rouge SOS `#C8200E` réservé à la suppression, au refus et aux erreurs ; spectre = décor (filet 4 px, bandes), jamais porteur d'information. (3) Montserrat 800 pour les titres, Arial pour le texte courant, polices auto-hébergées. (4) Rayons 10 / 20 / 32 px (20 dans l'application, 32 sur public, auth et fenêtres), boutons en pastille 48 px, cartes sans liseré coloré latéral, volet « marque » Nuit avec cadre en arche sur l'authentification. (5) Les noms de classes `bp-*` sont conservés (API interne des vues et des tests) mais implémentés avec les jetons Ganho ; aucune logique, route ni policy modifiée.
+**Écarts assumés par rapport à la charte.** Bordure des champs `#7D7794` (4,25 : 1) au lieu de `--gn-line`, trop pâle pour WCAG 1.4.11 ; texte d'avertissement orange `#A84300` (l'orange `#F66100` échoue sur blanc) ; corps de texte 16 px (la charte admet 15 px dans les applications). Le logo GANXÔ (réseau) est utilisé dans une application BESYP : **à valider**.
+**Conséquences.** Une seule feuille de style (77 Ko, 15 Ko gzip, budget 40 Ko) ; e-mails Laravel republiés (`resources/views/vendor/mail`) aux couleurs Ganho avec bandeau Nuit, logo PNG et filet spectre en cellules de tableau.
+
 ## 3. Documents mis à jour le 2026-12-07
 `docs/instructions/` alignés sur BASE_DE_DONNEES (ULID, statuts de cas, rôles), suppression du mode sombre, API Livewire 4, politique de session, chat interne, rétention. Voir les bandeaux « Mise à jour 2026-12-07 » en tête de chaque fichier modifié.

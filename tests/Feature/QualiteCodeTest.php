@@ -17,10 +17,28 @@ function fichiers(string $dossier, array $extensions): array
     return $resultat;
 }
 
+/** Vues du site, hors gabarits d'e-mails (tables HTML, styles en ligne et couleurs hexadécimales imposés par les clients de messagerie). */
+function vuesWeb(): array
+{
+    return array_values(array_filter(
+        fichiers('resources/views', ['php']),
+        fn (string $f) => ! str_contains(str_replace('\\', '/', $f), 'resources/views/vendor/mail/'),
+    ));
+}
+
+it('limite {!! !!} aux variables de gabarit dans les e-mails (aucune donnée saisie non échappée)', function () {
+    foreach (fichiers('resources/views/vendor/mail', ['php']) as $f) {
+        preg_match_all('/\{!!\s*(.*?)\s*!!\}/s', file_get_contents($f), $m);
+        foreach ($m[1] as $expression) {
+            expect($expression)->toMatch('/^(strip_tags\()?(\$(slot|header|footer|subcopy|head)( \?\? \'\')?|Illuminate\\\\Mail\\\\Markdown::parse\(\$slot\))\)?$/');
+        }
+    }
+});
+
 it('n\'échappe jamais le HTML hors liste blanche ({!! !!})', function () {
     $autorises = ['profil'.DIRECTORY_SEPARATOR.'securite.blade.php']; // SVG du QR code 2FA généré par la bibliothèque
     $trouves = [];
-    foreach (fichiers('resources/views', ['php']) as $f) {
+    foreach (vuesWeb() as $f) {
         if (str_contains(file_get_contents($f), '{!!') && ! collect($autorises)->contains(fn ($a) => str_ends_with($f, $a))) {
             $trouves[] = $f;
         }
@@ -30,7 +48,7 @@ it('n\'échappe jamais le HTML hors liste blanche ({!! !!})', function () {
 
 it('n\'écrit aucune couleur hexadécimale dans les vues', function () {
     $trouves = [];
-    foreach (fichiers('resources/views', ['php']) as $f) {
+    foreach (vuesWeb() as $f) {
         if (preg_match('/#[0-9a-fA-F]{3,6}\b(?![\w-])/', preg_replace('/href="#[^"]*"|<path[^>]*>/', '', file_get_contents($f)))) {
             $trouves[] = $f;
         }
@@ -40,7 +58,7 @@ it('n\'écrit aucune couleur hexadécimale dans les vues', function () {
 
 it('n\'utilise aucun attribut style en ligne dans les vues (CSP sans unsafe-inline)', function () {
     $trouves = [];
-    foreach (fichiers('resources/views', ['php']) as $f) {
+    foreach (vuesWeb() as $f) {
         if (preg_match('/\sstyle="/', file_get_contents($f))) {
             $trouves[] = $f;
         }

@@ -1,5 +1,6 @@
 @props(['title' => 'Tableau de bord', 'breadcrumb' => []])
 <x-layouts.base :title="$title" robots="noindex, nofollow" zone="privee">
+    <div class="spectrum-line" aria-hidden="true"></div>
     <div class="app-shell" x-data="appShell" @keydown.escape.window="close" data-quick-hide-root>
         <x-layout.sidebar />
         <div class="offcanvas-overlay" x-show="open" x-cloak @click="close" aria-hidden="true"></div>

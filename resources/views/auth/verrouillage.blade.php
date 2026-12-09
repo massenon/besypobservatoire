@@ -12,6 +12,7 @@
     </x-layouts.base>
 @else
     <x-layouts.auth title="Session verrouillée">
+        <p class="lock-icon" aria-hidden="true"><x-ui.icon name="lock" /></p>
         <h1 class="mb-4">Session verrouillée</h1>
         <p class="bp-hint mb-4">Votre session a été verrouillée. Saisissez votre mot de passe pour continuer.</p>
         <form method="POST" action="{{ route('session.deverrouiller') }}" novalidate>
