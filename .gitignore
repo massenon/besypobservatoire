@@ -39,3 +39,4 @@ Thumbs.db
 !/storage/framework/**/.gitignore
 /storage/framework/phpstan/
 __pycache__/
+.lighthouseci/

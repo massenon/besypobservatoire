@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Support\Seo\PagesPubliques;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Vite;
@@ -16,9 +17,6 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final class SecurityHeaders
 {
-    /** Routes publiques indexables ; tout le reste reçoit noindex. */
-    private const ROUTES_INDEXABLES = ['accueil', 'sitemap', 'robots'];
-
     public function handle(Request $request, Closure $next): Response
     {
         $request->attributes->set('correlation', strtoupper(Str::random(8)));
@@ -42,7 +40,7 @@ final class SecurityHeaders
         }
 
         $nom = $request->route()?->getName();
-        $indexable = $response->isSuccessful() && in_array($nom, self::ROUTES_INDEXABLES, true);
+        $indexable = $response->isSuccessful() && ($nom !== null && (PagesPubliques::estIndexable($nom) || in_array($nom, PagesPubliques::ROUTES_TECHNIQUES, true)));
 
         if (! $indexable) {
             $response->headers->set('X-Robots-Tag', 'noindex, nofollow');

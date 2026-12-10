@@ -1,5 +1,5 @@
-@props(['title' => 'Accueil', 'description' => '', 'robots' => 'index, follow'])
-<x-layouts.base :title="$title" :description="$description" :robots="$robots" zone="publique">
+@props(['title' => 'Accueil', 'description' => '', 'robots' => 'index, follow', 'jsonld' => []])
+<x-layouts.base :title="$title" :description="$description" :robots="$robots" :jsonld="$jsonld" zone="publique">
     <header class="pub-header on-dark" x-data="publicNav" @keydown.escape.window="close">
         <div class="pub-container flex items-center justify-between py-3">
             <a href="{{ route('accueil') }}" wire:navigate class="pub-logo" title="BESYPO Observatoire : accueil">

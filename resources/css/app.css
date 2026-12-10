@@ -509,6 +509,13 @@
     .consent-banner { position: fixed; inset-inline: var(--gn-space-4); bottom: var(--gn-space-4); z-index: 350; max-width: 640px; margin-inline: auto; background: var(--gn-surface); border: 1px solid var(--gn-border); border-radius: var(--gn-radius-md); box-shadow: var(--gn-shadow-lg); padding: var(--gn-space-4) var(--gn-space-5); }
     .consent-banner[hidden] { display: none; }
     .consent-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: var(--gn-space-3); }
+
+    /* Invitation d'installation (PWA) : discrète, sous les fenêtres, le bandeau de consentement et l'écran neutre */
+    .install-card { position: fixed; inset-inline: var(--gn-space-4); bottom: calc(var(--gn-space-4) + env(safe-area-inset-bottom, 0px)); z-index: 340; max-width: 420px; margin-inline-start: 0; background: var(--gn-surface); color: var(--gn-text); border: 1px solid var(--gn-border); border-radius: var(--gn-radius-md); box-shadow: var(--gn-shadow-lg); padding: var(--gn-space-4); }
+    .install-card p { margin: 0; font-size: var(--gn-fs-sm); }
+    .install-card .install-titre { font-family: var(--gn-font-head); font-weight: 700; margin-bottom: 0.25rem; }
+    .install-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: var(--gn-space-3); }
+    @media (min-width: 768px) { .install-card { inset-inline-end: auto; } }
 }
 
 @layer components {

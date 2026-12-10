@@ -12,7 +12,7 @@
     "isDynamicEntry": true
   },
   "resources/css/app.css": {
-    "file": "assets/app-ClqoixNr.css",
+    "file": "assets/app-CoEZkuYt.css",
     "name": "app",
     "names": [
       "app.css"
@@ -33,7 +33,7 @@
     "src": "resources/fonts/Montserrat-latin-normal.woff2"
   },
   "resources/js/app.js": {
-    "file": "assets/app-BgR-Excw.js",
+    "file": "assets/app-BSviCXn6.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,

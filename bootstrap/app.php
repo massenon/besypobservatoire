@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\AppliquerPolitiqueSession;
+use App\Http\Middleware\CompresserReponse;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\ExigerDoubleFacteur;
 use App\Http\Middleware\LimiterDemandesReinitialisation;
@@ -24,6 +25,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Compression applicative : la plus externe, pour compresser la réponse définitive (en-têtes de sécurité posés).
+        $middleware->prepend(CompresserReponse::class);
+
         // En-têtes de sécurité sur TOUTES les réponses (y compris pages d'erreur).
         $middleware->append(SecurityHeaders::class);
 

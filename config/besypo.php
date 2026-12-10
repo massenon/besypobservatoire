@@ -108,6 +108,11 @@ return [
         ],
     ],
 
+    // Performance (phase 9) : filet de compression PHP pour les hébergements sans mod_deflate (désactivable si le serveur compresse).
+    'performance' => [
+        'compression_applicative' => (bool) env('COMPRESSION_APPLICATIVE', true),
+    ],
+
     // Mesure d'audience Matomo auto-hébergé, chargée uniquement sur les pages publiques et après consentement.
     'analytics' => [
         'url' => env('MATOMO_URL'),

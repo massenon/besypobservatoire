@@ -1,4 +1,4 @@
-@props(['title' => 'Observatoire', 'description' => '', 'robots' => 'noindex, nofollow', 'zone' => 'publique', 'locked' => false, 'neutre' => false])
+@props(['title' => 'Observatoire', 'description' => '', 'robots' => 'noindex, nofollow', 'zone' => 'publique', 'locked' => false, 'neutre' => false, 'jsonld' => []])
 @php
     $connecte = auth()->check() && $zone === 'privee';
     $politique = $connecte ? app(\App\Services\Securite\PolitiqueSession::class) : null;
@@ -9,11 +9,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <meta name="robots" content="{{ $robots }}">
-    <title>{{ $neutre ? $title : $title.' | '.config('app.name') }}</title>
-    @if ($description !== '')
-        <meta name="description" content="{{ $description }}">
-    @endif
+    <x-seo.meta :titre="$neutre ? $title : $title.' | '.config('app.name')" :description="$description" :robots="$robots" :jsonld="$jsonld" />
     @if ($neutre)
         {{-- Écran neutre : aucune marque, y compris dans l'onglet. --}}
         <link rel="icon" href="data:,">
@@ -44,5 +40,8 @@
         <div id="bp-toasts" aria-live="polite"></div>
     @endpersist
     @livewireScripts
+    @unless ($neutre || $zone === 'auth')
+        <x-ui.installer />
+    @endunless
 </body>
 </html>

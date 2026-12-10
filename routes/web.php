@@ -3,6 +3,7 @@
 use App\Http\Controllers\ExportController;
 use App\Http\Controllers\PieceJointeController;
 use App\Http\Controllers\RobotsController;
+use App\Http\Controllers\ServiceWorkerController;
 use App\Http\Controllers\SessionController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\VerificationEmailController;
@@ -38,6 +39,9 @@ use Illuminate\Support\Facades\Route;
 Route::view('/', 'pages.accueil')->name('accueil');
 Route::get('/robots.txt', RobotsController::class)->name('robots');
 Route::get('/sitemap.xml', SitemapController::class)->name('sitemap');
+// PWA : service worker unique (portée /) et page de repli hors connexion (publique, statique)
+Route::get('/sw.js', ServiceWorkerController::class)->name('pwa.sw');
+Route::view('/hors-ligne', 'pages.hors-ligne')->name('pwa.hors-ligne');
 
 // Inscription du pair : publique, mais invisible pour un utilisateur déjà connecté
 Route::get('/inscription', Inscription::class)->middleware('guest')->name('inscription');

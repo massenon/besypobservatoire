@@ -1,4 +1,5 @@
-<x-layouts.public title="Accueil" description="Observatoire de BESYP : plateforme sécurisée réservée au personnel pour le suivi des violences basées sur le genre.">
+<x-layouts.public title="Accueil" description="Observatoire de BESYP : plateforme sécurisée réservée au personnel pour le suivi des violences basées sur le genre."
+                  :jsonld="[\App\Support\Seo\DonneesStructurees::organisation()]">
     <section class="hero on-dark">
         <div class="pub-container hero-grid">
             <div>
@@ -15,7 +16,7 @@
                 </p>
             </div>
             <div class="gn-arch">
-                <img src="{{ asset('images/ganho/photo-amitie.webp') }}" width="640" height="960" decoding="async"
+                <img src="{{ asset('images/ganho/photo-amitie.webp') }}" width="640" height="960" decoding="async" fetchpriority="high"
                      alt="Deux amies qui s'enlacent en souriant, sur fond rouge" title="Deux amies qui s'enlacent en souriant">
             </div>
         </div>

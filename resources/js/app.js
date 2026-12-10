@@ -13,3 +13,4 @@ import './cas-brouillon.js';
 import './messagerie.js';
 import './rapports.js';
 import './recherche.js';
+import './pwa.js';
