@@ -40,3 +40,6 @@ Thumbs.db
 /storage/framework/phpstan/
 __pycache__/
 .lighthouseci/
+
+# Sorties des parcours navigateur (captures, journaux, bases de mesure)
+/storage/e2e/

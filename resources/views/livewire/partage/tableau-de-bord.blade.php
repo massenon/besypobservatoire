@@ -210,7 +210,7 @@
                         </li>
                     @endforeach
                 </ul>
-                <a href="{{ route($zone.'.cas.index') }}" wire:navigate>Voir tous les cas</a>
+                <a class="lien-cible" href="{{ route($zone.'.cas.index') }}" wire:navigate>Voir tous les cas</a>
             @endif
         </section>
     @endcan

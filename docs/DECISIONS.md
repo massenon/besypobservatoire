@@ -305,5 +305,14 @@ Le service ne charge que des agrégats (`group by`, `count`) et cinq lignes par 
 ### ADR-045 : PWA sans donnée privée sur l'appareil
 Le service worker est volontairement « pauvre » : il accélère les fichiers publics versionnés et offre une page de repli, mais il ne sert jamais de contenu applicatif. Une PWA qui mettrait en cache des pages de dossiers exposerait des données de victimes sur un appareil de terrain perdu ou saisi, contredisant le chiffrement, le verrouillage et le masquage rapide. Le vidage à la déconnexion est donc une défense en profondeur (il n'y a rien de privé à vider), et un test navigateur vérifie qu'aucune URL privée n'entre jamais dans un cache. Les SW dynamiques (génération par route) évitent un fichier statique à tenir à jour à chaque build.
 
+## 2 terdecies. Validations de l'utilisateur (2026-12-15, passage qualité avant publication)
+
+| N° | Validation | Réf. |
+|---|---|---|
+| V-01 | **D-74 validé** : le JSON-LD `Organization` reste sur l'accueil seulement (les pages d'authentification sont `noindex`). | EX-SEO-05 |
+| V-02 | **D-77 validé** : seuil Lighthouse « Bonnes pratiques » = 80 (audit `deprecations` dû à Alpine embarqué par Livewire 4). **À revérifier à chaque mise à jour de Livewire ou d'Alpine** ; relever le seuil dès que l'audit passe. | `scripts/lighthouse/mesurer.py` |
+| V-03 | **D-62 à D-66 validés** : tableaux de bord à 8 indicateurs (administrateur) et 6 (pair), lien « Administration » supprimé du menu, aucun cache des rapports ni des indicateurs. **À réévaluer si l'écran administrateur dépasse 1 s en production** (cache de 60 s ou table de synthèse, voir ADR-044). | Phase 8 |
+| V-04 | **Administrateurs sans 2FA** : les noms ne sont visibles que du super administrateur ; les autres rôles voient un effectif, avec le seuil « < 5 » pour les non-administrateurs. | Phase 8 |
+
 ## 3. Documents mis à jour le 2026-12-07
 `docs/instructions/` alignés sur BASE_DE_DONNEES (ULID, statuts de cas, rôles), suppression du mode sombre, API Livewire 4, politique de session, chat interne, rétention. Voir les bandeaux « Mise à jour 2026-12-07 » en tête de chaque fichier modifié.

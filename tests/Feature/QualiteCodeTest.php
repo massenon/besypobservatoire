@@ -93,3 +93,10 @@ it('ne contient aucun secret évident dans le dépôt versionné', function () {
 it('garde .env hors du dépôt', function () {
     expect(file_get_contents(base_path('.gitignore')))->toContain('.env');
 });
+
+it('garantit des cases et boutons radio d\'au moins 24 px (WCAG 2.5.8) et ignore les sorties de parcours', function () {
+    $css = file_get_contents(base_path('resources/css/app.css'));
+    expect($css)->toMatch("/input\[type='checkbox'\], input\[type='radio'\] \{ width: 24px; height: 24px;/");
+    expect($css)->not->toMatch('/(width|height): 22px/');
+    expect(file_get_contents(base_path('.gitignore')))->toContain('/storage/e2e/');
+});
